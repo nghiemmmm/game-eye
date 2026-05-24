@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Eye Rehabilitation & Gaming Console</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0813;
+            --panel-bg: rgba(22, 16, 38, 0.65);
+            --accent-cyan: #00e5ff;
+            --accent-pink: #ff007f;
+            --accent-yellow: #ffd600;
+            --accent-green: #00ff66;
+            --text-color: #f1ecfb;
+            --border-glow: rgba(0, 229, 255, 0.2);
+            --font-family: 'Outfit', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            overflow: hidden;
+            height: 100vh;
+            background-image: radial-gradient(circle at 10% 20%, rgba(90, 15, 180, 0.15) 0%, transparent 40%),
+                              radial-gradient(circle at 80% 80%, rgba(0, 229, 255, 0.08) 0%, transparent 40%);
+        }
+
+        /* Glassmorphic Cyber HUD Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            height: 100vh;
+            width: 100vw;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        /* Sidebar Glass Panel */
+        .sidebar {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(0, 229, 255, 0.05);
+        }
+
+        .logo-section h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: linear-gradient(45deg, var(--accent-cyan), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(0, 229, 255, 0.25);
+            margin-bottom: 4px;
+        }
+
+        .logo-section p {
+            font-size: 0.75rem;
+            color: #8c7fbc;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .nav-item {
+            padding: 14px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #8c7fbc;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--text-color);
+            background: rgba(0, 229, 255, 0.08);
+            border-color: rgba(0, 229, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.15);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            border-left: 4px solid var(--accent-cyan);
+        }
+
+        /* Stats HUD Panel */
+        .hud-stats {
+            margin-top: auto;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .stat-label {
+            color: #8c7fbc;
+        }
+
+        .stat-val {
+            font-weight: 600;
+            color: var(--accent-cyan);
+        }
+
+        .stat-val.active-rehab {
+            color: var(--accent-green);
+        }
+
+        /* Main Viewport Panel */
+        .main-viewport {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .view-tab {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 24px;
+            position: relative;
+        }
+
+        .view-tab.active {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .tab-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+            color: var(--text-color);
+        }
+
+        .tab-desc {
+            color: #8c7fbc;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+        }
+
+        /* Canvas Frame Wrap */
+        .game-canvas-wrap {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas.game-surface {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #06040a;
+            cursor: none; /* Hide standard OS pointer inside training windows */
+        }
+
+        /* Neon Mode Indicator Badge styling */
+        .mode-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin-top: 5px;
+            width: fit-content;
+        }
+
+        .mode-indicator.normal {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: #8c7fbc;
+        }
+        .mode-indicator.normal .indicator-dot {
+            background: #8c7fbc;
+            box-shadow: 0 0 8px #8c7fbc;
+        }
+
+        .mode-indicator.active-rehab {
+            background: rgba(0, 255, 102, 0.08);
+            border-color: rgba(0, 255, 102, 0.3);
+            color: var(--accent-green);
+            box-shadow: 0 0 15px rgba(0, 255, 102, 0.15);
+            animation: pulse-green 2s infinite alternate;
+        }
+        .mode-indicator.active-rehab .indicator-dot {
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+        }
+
+        .mode-indicator.calibrating {
+            background: rgba(255, 0, 127, 0.08);
+            border-color: rgba(255, 0, 127, 0.3);
+            color: var(--accent-pink);
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.15);
+            animation: pulse-pink 1.5s infinite alternate;
+        }
+        .mode-indicator.calibrating .indicator-dot {
+            background: var(--accent-pink);
+            box-shadow: 0 0 10px var(--accent-pink);
+        }
+
+        .mode-indicator.debug {
+            background: rgba(0, 229, 255, 0.08);
+            border-color: rgba(0, 229, 255, 0.3);
+            color: var(--accent-cyan);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.15);
+        }
+        .mode-indicator.debug .indicator-dot {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 8px rgba(0, 255, 102, 0.4); }
+            100% { box-shadow: 0 0 18px rgba(0, 255, 102, 0.8); }
+        }
+
+        @keyframes pulse-pink {
+            0% { box-shadow: 0 0 8px rgba(255, 0, 127, 0.4); }
+            100% { box-shadow: 0 0 18px rgba(255, 0, 127, 0.8); }
+        }
+
+        /* Calibration Target elements overlay */
+        .calibration-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 8, 19, 0.95);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calibration-overlay.active {
+            display: flex;
+        }
+
+        /* Floating Gaze Pointer on browser surface */
+        .gaze-pointer {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--accent-cyan);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px var(--accent-cyan);
+            transition: left 0.1s cubic-bezier(0.1, 0.8, 0.3, 1), top 0.1s cubic-bezier(0.1, 0.8, 0.3, 1), width 0.1s, height 0.1s, opacity 0.2s ease;
+            opacity: 1;
+        }
+
+        .gaze-pointer::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: var(--accent-pink);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Custom Action Buttons */
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent-cyan), #00b0ff);
+            color: #0b0813;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--accent-cyan);
+            color: var(--accent-cyan);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover {
+            background: rgba(0, 229, 255, 0.1);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-pink), #e60067);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(255, 0, 127, 0.25);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 6px 20px rgba(255, 0, 127, 0.4);
+        }
+
+        .controls-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        /* Geometric templates grid for drawing mode */
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .template-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .template-card:hover, .template-card.active {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 229, 255, 0.05);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.1);
+        }
+
+        .template-card h4 {
+            font-size: 0.85rem;
+            color: var(--text-color);
+            margin-top: 4px;
+        }
+
+        /* Score & Metrics overlay */
+        .game-hud {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(11, 8, 19, 0.85);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 12px;
+            padding: 14px 20px;
+            display: flex;
+            gap: 20px;
+            z-index: 5;
+            backdrop-filter: blur(10px);
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hud-lbl {
+            font-size: 0.75rem;
+            color: #8c7fbc;
+            text-transform: uppercase;
+        }
+
+        .hud-val {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        .hud-val.combo {
+            color: var(--accent-yellow);
+            animation: pulse 1s infinite alternate;
+        }
+
+        .hud-val.rehab-metric {
+            color: var(--accent-green);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        /* Cyberpunk calibration screen dot styles */
+        .calib-dot {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .calib-dot-core {
+            width: 16px;
+            height: 16px;
+            background: var(--accent-pink);
+            border-radius: 50%;
+            box-shadow: 0 0 20px var(--accent-pink);
+            position: absolute;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .calib-dot.capturing .calib-dot-core {
+            transform: scale(1.4);
+            background-color: var(--accent-yellow);
+            box-shadow: 0 0 25px var(--accent-yellow);
+        }
+
+        .progress-ring {
+            position: absolute;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__circle {
+            stroke-dasharray: 214;
+            stroke-dashoffset: 214;
+            transition: stroke-dashoffset 0.05s linear;
+        }
+
+        .calib-instructions {
+            position: absolute;
+            bottom: 40px;
+            width: 100%;
+            text-align: center;
+            font-size: 1.1rem;
+            color: #8c7fbc;
+        }
+
+        .calib-instructions span {
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        .fatigue-banner {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 0, 127, 0.2);
+            border: 1px solid var(--accent-pink);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            z-index: 5;
+            display: none;
+            animation: blinker 1.5s infinite;
+        }
+
+        @keyframes blinker {
+            50% { opacity: 0.3; }
+        }
+
+        /* Sleek sliders styling */
+        .rehab-slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .rehab-slider-group label {
+            font-size: 0.8rem;
+            color: #8c7fbc;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .rehab-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            transition: background 0.3s;
+        }
+
+        .rehab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-cyan);
+            transition: transform 0.2s;
+        }
+
+        .rehab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+
+        .rehab-select {
+            background: rgba(22, 16, 38, 0.8);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            color: var(--text-color);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .rehab-select:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Real-time virtual gaze cursor pointer on UI -->
+    <div id="cursor" class="gaze-pointer"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation Dashboard -->
+        <div class="sidebar">
+            <div class="logo-section">
+                <h1>GameEye AI</h1>
+                <p>Eye Rehab Suite</p>
+            </div>
+
+            <!-- Neon Mode Indicator Badge -->
+            <div id="mode-badge" class="mode-indicator normal">
+                <span class="indicator-dot"></span>
+                <span id="mode-badge-text">NORMAL MODE</span>
+            </div>
+
+            <ul class="nav-list">
+                <li class="nav-item active" data-tab="dashboard">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+                    Overview Panel
+                </li>
+                <li class="nav-item" data-tab="pursuit" onclick="selectGame('cat_mouse')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    Smooth Pursuit
+                </li>
+                <li class="nav-item" data-tab="drawing" onclick="selectGame('draw')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    Gaze Canvas
+                </li>
+                <li class="nav-item" data-tab="coloring" onclick="selectGame('coloring')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"/><path d="M12 18C15.3137 18 18 15.3137 18 12C18 8.68629 15.3137 6 12 6C8.68629 6 6 8.68629 6 12C6 15.3137 8.68629 18 12 18Z"/></svg>
+                    Coloring Dwell
+                </li>
+                <li class="nav-item" data-tab="challenge" onclick="selectGame('blink')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Blink Rhythm
+                </li>
+                <li class="nav-item" data-tab="rehab" onclick="selectGame('clinical_rehab')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>
+                    Clinical Training
+                </li>
+            </ul>
+
+            <!-- Core Live HUD stats -->
+            <div class="hud-stats">
+                <div class="stat-row">
+                    <span class="stat-label">SSE Stream Status:</span>
+                    <span id="sse-status" class="stat-val">Connecting...</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">AI Tracking FPS:</span>
+                    <span id="hud-fps" class="stat-val">0.0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Gaze X, Y:</span>
+                    <span id="hud-coords" class="stat-val">960, 540</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">EAR Left/Right:</span>
+                    <span id="hud-ear" class="stat-val">0.32 / 0.33</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">Calibration State:</span>
+                    <span id="hud-calibrated" class="stat-val">NO</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Viewport containing tabs -->
+        <div class="main-viewport">
+            
+            <!-- TAB 1: OVERVIEW DASHBOARD -->
+            <div id="tab-dashboard" class="view-tab active">
+                <div>
+                    <h2 class="tab-title">AI Eye Rehabilitation Dashboard</h2>
+                    <p class="tab-desc">Welcome to the gaming console. Calibrate your tracker, select a training game, and track your metrics.</p>
+                </div>
+                <div class="controls-row">
+                    <button class="btn" onclick="startCalibration()">Start Eye Calibration</button>
+                    <button class="btn btn-outline" onclick="selectGame('none')">Exit Active Game</button>
+                </div>
+                <div class="game-canvas-wrap" style="flex-direction: column; justify-content: center; gap: 20px; padding: 40px;">
+                    <div style="text-align: center; max-width: 600px;">
+                        <h3 style="font-size: 1.4rem; color: var(--accent-cyan); margin-bottom: 12px;">Calibration Required</h3>
+                        <p style="color: #8c7fbc; margin-bottom: 20px; font-size: 0.95rem;">Before beginning rehabilitation exercises, please complete the 5-point calibration procedure to align the MediaPipe tracking engine with your screen coordinates.</p>
+                        <button class="btn btn-outline" style="width: 200px;" onclick="startCalibration()">Calibrate</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: SMOOTH PURSUIT (CAT & MOUSE) -->
+            <div id="tab-pursuit" class="view-tab">
+                <div class="game-hud">
+                    <div class="hud-item"><span class="hud-lbl">Score</span><span id="pursuit-score" class="hud-val">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Combo</span><span id="pursuit-combo" class="hud-val combo">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Gaze Accuracy</span><span id="pursuit-acc" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Smoothness</span><span id="pursuit-smooth" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Speed</span><span id="pursuit-speed" class="hud-val">1.0x</span></div>
+                </div>
+                <div>
+                    <h2 class="tab-title">Mouse & Cat: Smooth Pursuit</h2>
+                    <p class="tab-desc">Keep your eyes focused on the moving Mouse. The Cat's chase speed adaptively adjusts based on your tracking accuracy.</p>
+                </div>
+                <div class="game-canvas-wrap">
+                    <canvas id="canvas-pursuit" class="game-surface"></canvas>
+                </div>
+            </div>
+
+            <!-- TAB 3: GAZE CANVAS (DRAWING) -->
+            <div id="tab-drawing" class="view-tab">
+                <div class="game-hud">
+                    <div class="hud-item"><span class="hud-lbl">Drawing Accuracy</span><span id="draw-similarity" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Trace Completion</span><span id="draw-completion" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Accumulated Score</span><span id="draw-score" class="hud-val">0</span></div>
+                </div>
+                <div>
+                    <h2 class="tab-title">Gaze Canvas Drawing</h2>
+                    <p class="tab-desc">Trace the selected template geometry using your eyes. Press SPACE to start/stop drawing.</p>
+                </div>
+                <div class="template-grid">
+                    <div class="template-card active" data-template="circle" onclick="selectTemplate('circle')"><h4>Circle Path</h4></div>
+                    <div class="template-card" data-template="star" onclick="selectTemplate('star')"><h4>Star Shape</h4></div>
+                    <div class="template-card" data-template="heart" onclick="selectTemplate('heart')"><h4>Heart Loop</h4></div>
+                    <div class="template-card" data-template="zigzag" onclick="selectTemplate('zigzag')"><h4>Zig-Zag Rehab</h4></div>
+                    <div class="template-card" data-template="letter_a" onclick="selectTemplate('letter_a')"><h4>Letter A</h4></div>
+                </div>
+                <div class="controls-row">
+                    <button id="draw-btn" class="btn" onclick="toggleDrawing()">Start Drawing</button>
+                    <button class="btn btn-outline" onclick="resetDraw()">Clear Trail</button>
+                </div>
+                <div class="game-canvas-wrap">
+                    <canvas id="canvas-drawing" class="game-surface"></canvas>
+                </div>
+            </div>
+
+            <!-- TAB 4: EYE COLORING DWELL -->
+            <div id="tab-coloring" class="view-tab">
+                <div class="game-hud">
+                    <div class="hud-item"><span class="hud-lbl">Regions Colored</span><span id="color-percent" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Active Color</span><span id="color-active" class="hud-val" style="color: var(--accent-cyan);">PINK</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Score</span><span id="color-score" class="hud-val">0</span></div>
+                </div>
+                <div>
+                    <h2 class="tab-title">Coloring Dwell & Blink</h2>
+                    <p class="tab-desc">Hover your gaze (dwell) over a region to highlight it, then blink your eyes to fill it with color.</p>
+                </div>
+                <div class="controls-row">
+                    <button class="btn btn-outline" onclick="resetColoring()">Reset Canvas</button>
+                </div>
+                <div class="game-canvas-wrap">
+                    <canvas id="canvas-coloring" class="game-surface"></canvas>
+                </div>
+            </div>
+
+            <!-- TAB 5: BLINK RHYTHM CHALLENGE -->
+            <div id="tab-challenge" class="view-tab">
+                <div id="fatigue-banner" class="fatigue-banner">FATIGUE WARNING: RESPONSE TIME DECREASING</div>
+                <div class="game-hud">
+                    <div class="hud-item"><span class="hud-lbl">Score</span><span id="blink-score" class="hud-val">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Max Combo</span><span id="blink-max-combo" class="hud-val">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Response Delay</span><span id="blink-latency" class="hud-val rehab-metric">0ms</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Fatigue Indicator</span><span id="blink-fatigue" class="hud-val rehab-metric">0%</span></div>
+                </div>
+                <div>
+                    <h2 class="tab-title">Blink Rhythm Challenge</h2>
+                    <p class="tab-desc">Clear falling target bubbles by blinking (or winking left/right) at the exact moment they cross the glowing horizon.</p>
+                </div>
+                <div class="controls-row">
+                    <button class="btn btn-outline" onclick="resetBlinkChallenge()">Restart Game</button>
+                </div>
+                <div class="game-canvas-wrap">
+                    <canvas id="canvas-challenge" class="game-surface"></canvas>
+                </div>
+            </div>
+
+            <!-- TAB 6: CLINICAL EYE TRAINING MODULES -->
+            <div id="tab-rehab" class="view-tab">
+                <div class="game-hud">
+                    <div class="hud-item"><span class="hud-lbl">Score</span><span id="rehab-score" class="hud-val">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Combo</span><span id="rehab-combo" class="hud-val combo">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Gaze Accuracy</span><span id="rehab-acc" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Avg Accuracy</span><span id="rehab-avg-acc" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Smoothness</span><span id="rehab-smooth" class="hud-val rehab-metric">0%</span></div>
+                </div>
+                <div>
+                    <h2 class="tab-title">Clinical Rehabilitation Training</h2>
+                    <p class="tab-desc">Dynamic clinical-grade eye training targeting oculomotor stabilization, smooth pursuit, gravity reflexes, and concentric rotational winding.</p>
+                </div>
+                
+                <!-- Clinical Exercise selection grid -->
+                <div class="template-grid" style="margin-bottom: 8px;">
+                    <div class="template-card active" id="card-corner" onclick="selectRehabProfile('corner_to_center')">
+                        <h4>Diagonal Glide</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Corner-to-Center Shooting Comet with waviness & fixation lock</p>
+                    </div>
+                    <div class="template-card" id="card-rainbow" onclick="selectRehabProfile('rainbow')">
+                        <h4>Parabolic Arc</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Smooth parabolic pursuit in lower visual fields</p>
+                    </div>
+                    <div class="template-card" id="card-bounce" onclick="selectRehabProfile('bouncing_ball')">
+                        <h4>Gravity Bounce</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Physics-simulated bouncing floor ball and wall reflections</p>
+                    </div>
+                    <div class="template-card" id="card-spiral" onclick="selectRehabProfile('spiral')">
+                        <h4>Archimedean Wind</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Clockwise/counter-clockwise concentric vortex pursuit</p>
+                    </div>
+                </div>
+
+                <!-- Sliders for speed, size, and complexity dropdown -->
+                <div class="controls-row" style="background: rgba(255,255,255,0.02); padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03); align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                    <div class="rehab-slider-group">
+                        <label for="rehab-speed">Speed: <span id="rehab-speed-lbl" style="color: var(--accent-cyan);">1.0x</span></label>
+                        <input type="range" id="rehab-speed" class="rehab-slider" min="0.2" max="3.0" step="0.1" value="1.0" oninput="pushRehabConfig()">
+                    </div>
+                    <div class="rehab-slider-group">
+                        <label for="rehab-size">Target Size: <span id="rehab-size-lbl" style="color: var(--accent-cyan);">20px</span></label>
+                        <input type="range" id="rehab-size" class="rehab-slider" min="5" max="50" step="1" value="20" oninput="pushRehabConfig()">
+                    </div>
+                    <div class="rehab-slider-group" style="max-width: 180px;">
+                        <label for="rehab-complexity">Complexity</label>
+                        <select id="rehab-complexity" class="rehab-select" onchange="pushRehabConfig()">
+                            <option value="easy">Easy (Linear / Low Offset)</option>
+                            <option value="normal" selected>Normal (Standard Wave/Bounce)</option>
+                            <option value="hard">Hard (Advanced Oscillation/Gravity)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline" onclick="resetRehabTelemetry()">Reset Stats</button>
+                    </div>
+                </div>
+
+                <div class="game-canvas-wrap">
+                    <canvas id="canvas-rehab" class="game-surface"></canvas>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Active interactive calibration helper overlay -->
+    <div id="calibration-panel" class="calibration-overlay">
+        <div id="calib-target" class="calib-dot" style="top: 50%; left: 50%;">
+            <svg class="progress-ring" width="80" height="80">
+                <circle class="progress-ring__circle" stroke="var(--accent-cyan)" stroke-width="4" fill="transparent" r="34" cx="40" cy="40"/>
+            </svg>
+            <div class="calib-dot-core"></div>
+        </div>
+        <div class="calib-instructions">
+            Look at the glowing <span>PINK TARGET</span> and press <span>SPACEBAR</span> to capture point <span id="calib-point-num">1</span>/5
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'dashboard';
+        let sseSource = null;
+        let isCalibrating = false;
+        let calibIndex = 0;
+
+        // Load Cartoon assets for Smooth Pursuit game
+        const mouseImg = new Image();
+        mouseImg.onload = () => { mouseImg.isLoaded = true; };
+        mouseImg.onerror = () => { mouseImg.isLoaded = false; };
+        mouseImg.src = 'https://cdn-icons-png.flaticon.com/512/1042/1042390.png'; // Cartoon Mouse Icon
+
+        const catImg = new Image();
+        catImg.onload = () => { catImg.isLoaded = true; };
+        catImg.onerror = () => { catImg.isLoaded = false; };
+        catImg.src = 'https://cdn-icons-png.flaticon.com/512/616/616430.png'; // Cartoon Cat Icon
+
+        // Particle catch effects array
+        const catchEffects = [];
+        
+        // Calibration positions corresponding to Python side
+        const calibPositions = [
+            { top: '8%', left: '8%' },    // Top-Left
+            { top: '8%', left: '92%' },   // Top-Right
+            { top: '92%', left: '8%' },   // Bottom-Left
+            { top: '92%', left: '92%' },  // Bottom-Right
+            { top: '50%', left: '50%' }   // Center
+        ];
+
+        // Active game state objects
+        let activeGameName = 'none';
+        let latestGazePacket = null;
+        let drawingState = 'stop';
+
+        // Initialize Tab Navigation Switcher
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+                
+                item.classList.add('active');
+                currentTab = item.dataset.tab;
+                document.getElementById(`tab-${currentTab}`).classList.add('active');
+                
+                // Recalculate canvas size on active display switch to prevent 0x0 size bugs!
+                resizeCanvases();
+            });
+        });
+
+        // Start SSE stream listener immediately on document ready
+        function connectSSE() {
+            const statusEl = document.getElementById('sse-status');
+            sseSource = new EventSource('/stream');
+
+            sseSource.onopen = () => {
+                statusEl.textContent = 'CONNECTED';
+                statusEl.className = 'stat-val active-rehab';
+            };
+
+            sseSource.onerror = () => {
+                statusEl.textContent = 'DISCONNECTED';
+                statusEl.className = 'stat-val';
+                setTimeout(connectSSE, 3000); // Retry reconnect in 3s
+            };
+
+            sseSource.onmessage = (event) => {
+                const packet = JSON.parse(event.data);
+                if (packet.type === 'heartbeat') return;
+                
+                latestGazePacket = packet;
+
+                // 1. Update general HUD status metrics
+                document.getElementById('hud-fps').textContent = packet.fps.toFixed(1);
+                document.getElementById('hud-coords').textContent = `${packet.gaze_x}, ${packet.gaze_y}`;
+                document.getElementById('hud-ear').textContent = `${packet.ear_l.toFixed(2)} / ${packet.ear_r.toFixed(2)}`;
+                document.getElementById('hud-calibrated').textContent = packet.is_calibrated ? 'YES' : 'NO';
+                document.getElementById('hud-calibrated').className = packet.is_calibrated ? 'stat-val active-rehab' : 'stat-val';
+
+                // 1.5 Update neon glassmorphism status badge
+                updateModeBadge(packet.interaction_mode);
+
+                // 2. Position the virtual Gaze Cursor pointer ONLY in DEBUG and CALIBRATION modes
+                const cursor = document.getElementById('cursor');
+                cursor.style.left = `${packet.gaze_x}px`;
+                cursor.style.top = `${packet.gaze_y}px`;
+
+                if (packet.interaction_mode === 'DEBUG_MODE' || packet.interaction_mode === 'CALIBRATION_MODE') {
+                    cursor.style.opacity = '1';
+                } else {
+                    cursor.style.opacity = '0';
+                }
+
+                // Handle click scales on blink triggers
+                if (packet.blink_event === 'blink') {
+                    cursor.style.width = '35px';
+                    cursor.style.height = '35px';
+                    setTimeout(() => {
+                        cursor.style.width = '20px';
+                        cursor.style.height = '20px';
+                    }, 200);
+                }
+
+                // 3. Forward metrics to the active Tab render engine
+                if (packet.active_game === 'cat_mouse' && packet.game_metrics) {
+                    updatePursuitHUD(packet.game_metrics);
+                } else if (packet.active_game === 'draw' && packet.game_metrics) {
+                    updateDrawingHUD(packet.game_metrics);
+                } else if (packet.active_game === 'coloring' && packet.game_metrics) {
+                    updateColoringHUD(packet.game_metrics);
+                } else if (packet.active_game === 'blink' && packet.game_metrics) {
+                    updateBlinkHUD(packet.game_metrics);
+                } else if (packet.active_game === 'clinical_rehab' && packet.game_metrics) {
+                    updateRehabHUD(packet.game_metrics);
+                }
+            };
+        }
+
+        // POST call utility
+        async function postControl(action, payload = {}) {
+            try {
+                const res = await fetch('/api/control', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, ...payload })
+                });
+                return await res.json();
+            } catch(e) {
+                console.error("Control API Call failed:", e);
+            }
+        }
+
+        // Active Game selectors
+        async function selectGame(name) {
+            activeGameName = name;
+            await postControl('select_game', { game: name });
+
+            // Post explicit interaction manager event
+            if (name !== 'none') {
+                await postControl('game_event', { event: 'GAME_STARTED' });
+            } else {
+                await postControl('game_event', { event: 'GAME_ENDED' });
+            }
+        }
+
+        // 1. INTERACTIVE CALIBRATION HANDLERS
+        function setProgress(percent) {
+            const circle = document.querySelector('.progress-ring__circle');
+            if (circle) {
+                const offset = 214 - (percent / 100 * 214);
+                circle.style.strokeDashoffset = offset;
+            }
+        }
+
+        let isCapturing = false;
+
+        async function startCalibration() {
+            isCalibrating = true;
+            calibIndex = 0;
+            isCapturing = false;
+            
+            const panel = document.getElementById('calibration-panel');
+            const target = document.getElementById('calib-target');
+            const numLabel = document.getElementById('calib-point-num');
+
+            setProgress(0);
+            panel.classList.add('active');
+            target.style.top = calibPositions[0].top;
+            target.style.left = calibPositions[0].left;
+            numLabel.textContent = 1;
+
+            // Post explicit calibration event
+            await postControl('game_event', { event: 'CALIBRATION_STARTED' });
+            await postControl('calibrate');
+        }
+
+        async function triggerPointCapture() {
+            if (isCapturing || !isCalibrating) return;
+            isCapturing = true;
+
+            const target = document.getElementById('calib-target');
+            const instructions = document.querySelector('.calib-instructions');
+            
+            target.classList.add('capturing');
+            instructions.innerHTML = `HOLD STILL... CAPTURING POINT <span style="color: var(--accent-yellow);">${calibIndex + 1}</span>/5`;
+
+            // Trigger asynchronous python-side webcam capture
+            await postControl('record_point');
+
+            let start = null;
+            const duration = 1000; // hold stable for 1.0 second
+
+            function animateProgress(timestamp) {
+                if (!start) start = timestamp;
+                const elapsed = timestamp - start;
+                const progress = Math.min(elapsed / duration, 1.0);
+                
+                setProgress(progress * 100);
+
+                if (elapsed < duration) {
+                    requestAnimationFrame(animateProgress);
+                } else {
+                    target.classList.remove('capturing');
+                    setProgress(0);
+                    isCapturing = false;
+                    
+                    calibIndex++;
+                    if (calibIndex < calibPositions.length) {
+                        const targetPos = calibPositions[calibIndex];
+                        target.style.top = targetPos.top;
+                        target.style.left = targetPos.left;
+                        
+                        instructions.innerHTML = `Look at the glowing <span>PINK TARGET</span> and press <span>SPACEBAR</span> to capture point <span id="calib-point-num">${calibIndex + 1}</span>/5`;
+                    } else {
+                        isCalibrating = false;
+                        document.getElementById('calibration-panel').classList.remove('active');
+                        instructions.innerHTML = `Look at the glowing <span>PINK TARGET</span> and press <span>SPACEBAR</span> to capture point <span id="calib-point-num">1</span>/5`;
+                        
+                        // Post ending event (returns to NORMAL_MODE)
+                        postControl('game_event', { event: 'GAME_ENDED' });
+                    }
+                }
+            }
+
+            requestAnimationFrame(animateProgress);
+        }
+
+        // Keydown keyboard trigger events inside browser
+        window.addEventListener('keydown', async (e) => {
+            if (e.code === 'Space') {
+                if (isCalibrating) {
+                    e.preventDefault();
+                    triggerPointCapture();
+                } else if (currentTab === 'drawing') {
+                    e.preventDefault();
+                    toggleDrawing();
+                }
+            }
+        });
+
+        // Add mouse/touch click capture to calibration overlay for accessibility
+        document.getElementById('calibration-panel').addEventListener('click', (e) => {
+            if (isCalibrating && !isCapturing) {
+                triggerPointCapture();
+            }
+        });
+
+        // 2. SMOOTH PURSUIT DRAW ENGINE
+        const canvasPursuit = document.getElementById('canvas-pursuit');
+        const ctxPursuit = canvasPursuit.getContext('2d');
+
+        function resizeCanvases() {
+            const wraps = document.querySelectorAll('.game-canvas-wrap');
+            wraps.forEach(w => {
+                const c = w.querySelector('canvas');
+                if (c) {
+                    c.width = w.clientWidth;
+                    c.height = w.clientHeight;
+                }
+            });
+        }
+        window.addEventListener('resize', resizeCanvases);
+
+        function updatePursuitHUD(metrics) {
+            document.getElementById('pursuit-score').textContent = metrics.score;
+            document.getElementById('pursuit-combo').textContent = metrics.combo;
+            document.getElementById('pursuit-acc').textContent = `${metrics.accuracy.toFixed(0)}%`;
+            document.getElementById('pursuit-smooth').textContent = `${metrics.smoothness.toFixed(0)}%`;
+            document.getElementById('pursuit-speed').textContent = `${metrics.speed.toFixed(1)}x`;
+        }
+
+        function drawPursuitGame() {
+            if (currentTab === 'pursuit' && latestGazePacket && latestGazePacket.active_game === 'cat_mouse') {
+                ctxPursuit.clearRect(0, 0, canvasPursuit.width, canvasPursuit.height);
+                
+                // Draw background rehab path grid
+                ctxPursuit.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+                ctxPursuit.lineWidth = 1;
+                for (let x = 0; x < canvasPursuit.width; x += 40) {
+                    ctxPursuit.beginPath();
+                    ctxPursuit.moveTo(x, 0);
+                    ctxPursuit.lineTo(x, canvasPursuit.height);
+                    ctxPursuit.stroke();
+                }
+                for (let y = 0; y < canvasPursuit.height; y += 40) {
+                    ctxPursuit.beginPath();
+                    ctxPursuit.moveTo(0, y);
+                    ctxPursuit.lineTo(canvasPursuit.width, y);
+                    ctxPursuit.stroke();
+                }
+
+                const metrics = latestGazePacket.game_metrics;
+                if (metrics && metrics.target_pos) {
+                    // Extract coordinates normalized to canvas sizes
+                    const tx = (metrics.target_pos[0] / 1920) * canvasPursuit.width;
+                    const ty = (metrics.target_pos[1] / 1080) * canvasPursuit.height;
+
+                    if (mouseImg.isLoaded) {
+                        // Draw cute cartoon mouse
+                        ctxPursuit.shadowBlur = 12;
+                        ctxPursuit.shadowColor = '#ffd600';
+                        ctxPursuit.drawImage(mouseImg, tx - 25, ty - 25, 50, 50);
+                        ctxPursuit.shadowBlur = 0;
+                    } else {
+                        // Fallback to glowing yellow circle
+                        ctxPursuit.shadowBlur = 20;
+                        ctxPursuit.shadowColor = '#ffd600';
+                        ctxPursuit.fillStyle = '#ffd600';
+                        ctxPursuit.beginPath();
+                        ctxPursuit.arc(tx, ty, 15, 0, 2 * Math.PI);
+                        ctxPursuit.fill();
+                        ctxPursuit.shadowBlur = 0;
+                    }
+
+                    // Dynamically generate stardust bursts during successful eye-chase contact
+                    if (metrics.caught) {
+                        // Spawn 2 stardust particles per frame
+                        for (let i = 0; i < 2; i++) {
+                            catchEffects.push({
+                                type: 'particle',
+                                x: tx,
+                                y: ty,
+                                vx: (Math.random() - 0.5) * 4,
+                                vy: (Math.random() - 0.5) * 4,
+                                life: 1.0,
+                                color: Math.random() > 0.5 ? 'var(--accent-pink)' : 'var(--accent-cyan)'
+                            });
+                        }
+
+                        // Periodically spawn floating score alert (e.g. on combo milestones)
+                        if (metrics.combo > 0 && metrics.combo % 15 === 0 && Math.random() < 0.05) {
+                            catchEffects.push({
+                                type: 'text',
+                                text: `+${10 * metrics.multiplier} EXCELLENT!`,
+                                x: tx,
+                                y: ty - 30,
+                                vy: -1.0,
+                                life: 1.0,
+                                color: 'var(--accent-yellow)'
+                            });
+                        }
+                    }
+                }
+
+                // Render and update stardust particle physics
+                for (let i = catchEffects.length - 1; i >= 0; i--) {
+                    const p = catchEffects[i];
+                    p.life -= 0.03; // decay rate
+                    
+                    if (p.life <= 0) {
+                        catchEffects.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.type === 'text') {
+                        p.y += p.vy; // float upwards
+                        ctxPursuit.save();
+                        ctxPursuit.globalAlpha = p.life;
+                        ctxPursuit.fillStyle = p.color;
+                        ctxPursuit.font = 'bold 12px Outfit, sans-serif';
+                        ctxPursuit.textAlign = 'center';
+                        ctxPursuit.fillText(p.text, p.x, p.y);
+                        ctxPursuit.restore();
+                    } else {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        ctxPursuit.save();
+                        ctxPursuit.globalAlpha = p.life;
+                        ctxPursuit.shadowBlur = 8;
+                        ctxPursuit.shadowColor = p.color;
+                        ctxPursuit.fillStyle = p.color;
+                        ctxPursuit.beginPath();
+                        ctxPursuit.arc(p.x, p.y, p.life * 5, 0, 2 * Math.PI);
+                        ctxPursuit.fill();
+                        ctxPursuit.restore();
+                    }
+                }
+                
+                drawVirtualCursor(ctxPursuit, canvasPursuit, latestGazePacket);
+            }
+            requestAnimationFrame(drawPursuitGame);
+        }
+
+        // 3. DRAW CANVAS ENGINE
+        const canvasDraw = document.getElementById('canvas-drawing');
+        const ctxDraw = canvasDraw.getContext('2d');
+
+        async function selectTemplate(name) {
+            document.querySelectorAll('.template-card').forEach(c => c.classList.remove('active'));
+            document.querySelector(`[data-template="${name}"]`).classList.add('active');
+            await postControl('select_template', { template: name });
+        }
+
+        async function toggleDrawing() {
+            const btn = document.getElementById('draw-btn');
+            if (drawingState === 'stop') {
+                drawingState = 'start';
+                btn.textContent = 'Finish Drawing';
+                btn.className = 'btn btn-danger';
+                await postControl('draw_control', { state: 'start' });
+            } else {
+                drawingState = 'stop';
+                btn.textContent = 'Start Drawing';
+                btn.className = 'btn';
+                await postControl('draw_control', { state: 'stop' });
+            }
+        }
+
+        async function resetDraw() {
+            await postControl('draw_control', { state: 'reset' });
+        }
+
+        function updateDrawingHUD(metrics) {
+            document.getElementById('draw-similarity').textContent = `${metrics.similarity.toFixed(0)}%`;
+            document.getElementById('draw-completion').textContent = `${metrics.completion.toFixed(0)}%`;
+            document.getElementById('draw-score').textContent = metrics.score;
+        }
+
+        function drawDrawingGame() {
+            if (currentTab === 'drawing' && latestGazePacket && latestGazePacket.active_game === 'draw') {
+                ctxDraw.clearRect(0, 0, canvasDraw.width, canvasDraw.height);
+                const metrics = latestGazePacket.game_metrics;
+                
+                // 1. Draw static Guide template
+                if (latestGazePacket.template_points) {
+                    ctxDraw.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+                    ctxDraw.lineWidth = 6;
+                    ctxDraw.lineJoin = 'round';
+                    ctxDraw.lineCap = 'round';
+                    ctxDraw.beginPath();
+                    
+                    latestGazePacket.template_points.forEach((pt, i) => {
+                        const tx = pt[0] * canvasDraw.width;
+                        const ty = pt[1] * canvasDraw.height;
+                        if (i === 0) ctxDraw.moveTo(tx, ty);
+                        else ctxDraw.lineTo(tx, ty);
+                    });
+                    ctxDraw.stroke();
+                }
+
+                // 2. Draw user trace trail history
+                if (metrics && metrics.trail && metrics.trail.length > 1) {
+                    ctxDraw.strokeStyle = 'var(--accent-cyan)';
+                    ctxDraw.lineWidth = 4;
+                    ctxDraw.lineJoin = 'round';
+                    ctxDraw.lineCap = 'round';
+                    ctxDraw.shadowBlur = 10;
+                    ctxDraw.shadowColor = 'var(--accent-cyan)';
+                    ctxDraw.beginPath();
+
+                    metrics.trail.forEach((pt, i) => {
+                        const tx = (pt[0] / 1920) * canvasDraw.width;
+                        const ty = (pt[1] / 1080) * canvasDraw.height;
+                        if (i === 0) ctxDraw.moveTo(tx, ty);
+                        else ctxDraw.lineTo(tx, ty);
+                    });
+                    ctxDraw.stroke();
+                    ctxDraw.shadowBlur = 0; // reset
+                }
+                
+                drawVirtualCursor(ctxDraw, canvasDraw, latestGazePacket);
+            }
+            requestAnimationFrame(drawDrawingGame);
+        }
+
+        // 4. COLORING DWELL ENGINE
+        const canvasColor = document.getElementById('canvas-coloring');
+        const ctxColor = canvasColor.getContext('2d');
+
+        function updateColoringHUD(metrics) {
+            document.getElementById('color-percent').textContent = `${metrics.completion}%`;
+            document.getElementById('color-score').textContent = metrics.score;
+            
+            const activeColorEl = document.getElementById('color-active');
+            activeColorEl.textContent = metrics.active_color;
+            activeColorEl.style.color = metrics.active_color;
+        }
+
+        async function resetColoring() {
+            await postControl('select_game', { game: 'coloring' }); // restarts coloring state
+        }
+
+        function drawColoringGame() {
+            if (currentTab === 'coloring' && latestGazePacket && latestGazePacket.active_game === 'coloring') {
+                ctxColor.clearRect(0, 0, canvasColor.width, canvasColor.height);
+                const metrics = latestGazePacket.game_metrics;
+
+                if (metrics && metrics.regions) {
+                    metrics.regions.forEach(r => {
+                        // Project positions onto local canvas bounds
+                        const rx = (r.x / 1920) * canvasColor.width;
+                        const ry = (r.y / 1080) * canvasColor.height;
+                        const radius = (r.radius / 1920) * canvasColor.width;
+
+                        // Check hover states
+                        const isHovered = metrics.hovered_id === r.id;
+
+                        // Draw region boundary
+                        ctxColor.beginPath();
+                        ctxColor.arc(rx, ry, radius, 0, 2 * Math.PI);
+                        
+                        if (r.color) {
+                            // Filled state
+                            ctxColor.fillStyle = r.color;
+                            ctxColor.fill();
+                        } else if (isHovered) {
+                            // Hover/Dwell active highlight
+                            ctxColor.fillStyle = 'rgba(0, 229, 255, 0.15)';
+                            ctxColor.fill();
+                            ctxColor.strokeStyle = 'var(--accent-cyan)';
+                            ctxColor.lineWidth = 3;
+                            ctxColor.stroke();
+                        } else {
+                            // Empty default state
+                            ctxColor.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                            ctxColor.lineWidth = 1.5;
+                            ctxColor.stroke();
+                        }
+
+                        // Draw neat circle labels
+                        ctxColor.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                        ctxColor.font = 'Outfit 12px sans-serif';
+                        ctxColor.textAlign = 'center';
+                        ctxColor.fillText(r.name, rx, ry + 4);
+                    });
+                }
+                
+                drawVirtualCursor(ctxColor, canvasColor, latestGazePacket);
+            }
+            requestAnimationFrame(drawColoringGame);
+        }
+
+        // 5. RHYTHM CHALLENGE ENGINE
+        const canvasBlink = document.getElementById('canvas-challenge');
+        const ctxBlink = canvasBlink.getContext('2d');
+
+        function updateBlinkHUD(metrics) {
+            document.getElementById('blink-score').textContent = metrics.score;
+            document.getElementById('blink-max-combo').textContent = metrics.max_combo;
+            document.getElementById('blink-latency').textContent = `${metrics.latency_ms}ms`;
+            
+            const fatigue = metrics.fatigue_index;
+            document.getElementById('blink-fatigue').textContent = `${fatigue.toFixed(0)}%`;
+            
+            const banner = document.getElementById('fatigue-banner');
+            banner.style.display = fatigue > 40.0 ? 'block' : 'none';
+        }
+
+        async function resetBlinkChallenge() {
+            await postControl('select_game', { game: 'blink' }); // triggers engine reset
+        }
+
+        function drawBlinkGame() {
+            if (currentTab === 'challenge' && latestGazePacket && latestGazePacket.active_game === 'blink') {
+                ctxBlink.clearRect(0, 0, canvasBlink.width, canvasBlink.height);
+                const metrics = latestGazePacket.game_metrics;
+
+                // 1. Draw glowing Target Horizon bar
+                const horizonY = canvasBlink.height * 0.80;
+                ctxBlink.shadowBlur = 15;
+                ctxBlink.shadowColor = 'var(--accent-cyan)';
+                ctxBlink.strokeStyle = 'var(--accent-cyan)';
+                ctxBlink.lineWidth = 4;
+                ctxBlink.beginPath();
+                ctxBlink.moveTo(20, horizonY);
+                ctxBlink.lineTo(canvasBlink.width - 20, horizonY);
+                ctxBlink.stroke();
+                ctxBlink.shadowBlur = 0; // reset
+
+                // 2. Draw Falling rhythm bubbles
+                if (metrics && metrics.targets) {
+                    metrics.targets.forEach(t => {
+                        if (t.cleared) return;
+
+                        // Calculate Y coordinate based on time progress
+                        const now = Date.now() / 1000;
+                        const duration = 3.0; // matches Python spawn delay
+                        const progress = (now - t.spawn_time) / duration;
+                        const ty = progress * horizonY;
+                        
+                        // Assign tracks based on target types
+                        let tx = canvasBlink.width / 2;
+                        let bubbleColor = '#fff';
+                        let label = 'BLINK';
+
+                        if (t.type === 'wink_left') {
+                            tx = canvasBlink.width * 0.25;
+                            bubbleColor = varColor('--accent-cyan');
+                            label = 'WINK L';
+                        } else if (t.type === 'wink_right') {
+                            tx = canvasBlink.width * 0.75;
+                            bubbleColor = varColor('--accent-pink');
+                            label = 'WINK R';
+                        } else {
+                            tx = canvasBlink.width * 0.50;
+                            bubbleColor = varColor('--accent-yellow');
+                            label = 'BLINK';
+                        }
+
+                        // Draw active falling circle
+                        ctxBlink.fillStyle = bubbleColor;
+                        ctxBlink.beginPath();
+                        ctxBlink.arc(tx, ty, 20, 0, 2 * Math.PI);
+                        ctxBlink.fill();
+
+                        ctxBlink.fillStyle = '#0b0813';
+                        ctxBlink.font = 'bold 9px sans-serif';
+                        ctxBlink.textAlign = 'center';
+                        ctxBlink.fillText(label, tx, ty + 3);
+                    });
+                }
+                
+                drawVirtualCursor(ctxBlink, canvasBlink, latestGazePacket);
+            }
+            requestAnimationFrame(drawBlinkGame);
+        }
+
+        // Helper to retrieve CSS root colors in JS context
+        function varColor(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        // Beautiful gamified virtual custom gaze pointer inside browser canvases
+        function drawVirtualCursor(ctx, canvas, packet) {
+            if (!packet) return;
+
+            // Project virtual 1920x1080 coordinates onto local canvas size
+            const gx = (packet.gaze_x / 1920) * canvas.width;
+            const gy = (packet.gaze_y / 1080) * canvas.height;
+
+            // If inside Smooth Pursuit game and Cat Image is loaded, render Cat character at gaze position!
+            if (canvas.id === 'canvas-pursuit' && catImg.isLoaded) {
+                ctx.save();
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = 'var(--accent-pink)';
+                ctx.drawImage(catImg, gx - 25, gy - 25, 50, 50);
+                ctx.restore();
+                return;
+            }
+
+            let cursorRadius = 4;
+            let reticleRadius = 16;
+            let coreColor = 'var(--accent-pink)';
+            let outerColor = 'rgba(0, 229, 255, 0.4)';
+
+            if (packet.blink_event === 'blink') {
+                cursorRadius = 8;
+                reticleRadius = 24;
+                coreColor = 'var(--accent-yellow)';
+                outerColor = 'rgba(255, 214, 0, 0.6)';
+            } else if (packet.blink_event === 'wink_left') {
+                cursorRadius = 6;
+                reticleRadius = 20;
+                coreColor = 'var(--accent-cyan)';
+                outerColor = 'rgba(0, 229, 255, 0.6)';
+            } else if (packet.blink_event === 'wink_right') {
+                cursorRadius = 6;
+                reticleRadius = 20;
+                coreColor = 'var(--accent-pink)';
+                outerColor = 'rgba(255, 0, 127, 0.6)';
+            }
+
+            // Draw glowing outer rotating reticle
+            ctx.save();
+            ctx.translate(gx, gy);
+            
+            // Subtle rotation over time
+            const angle = (Date.now() / 600) % (2 * Math.PI);
+            ctx.rotate(angle);
+
+            // Outer dashed circle
+            ctx.strokeStyle = outerColor;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, reticleRadius, 0, 2 * Math.PI);
+            ctx.stroke();
+
+            // Inner solid glowing circle
+            ctx.restore();
+            ctx.save();
+            ctx.translate(gx, gy);
+            
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = coreColor;
+            ctx.fillStyle = coreColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, cursorRadius, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        // Helper to retrieve CSS root colors in JS context
+        function varColor(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        // Update Neon Badge state in Sidebar HUD
+        function updateModeBadge(mode) {
+            const badge = document.getElementById('mode-badge');
+            const text = document.getElementById('mode-badge-text');
+            if (!badge || !text) return;
+            
+            badge.className = 'mode-indicator'; // Reset themes
+            
+            if (mode === 'EYE_GAME_MODE') {
+                badge.classList.add('active-rehab');
+                text.textContent = 'EYE TRAINING ACTIVE';
+            } else if (mode === 'CALIBRATION_MODE') {
+                badge.classList.add('calibrating');
+                text.textContent = 'CALIBRATING';
+            } else if (mode === 'DEBUG_MODE') {
+                badge.classList.add('debug');
+                text.textContent = 'DEBUG MODE';
+            } else {
+                badge.classList.add('normal');
+                text.textContent = 'NORMAL MODE';
+            }
+        }
+
+        // 6. CLINICAL EYE TRAINING CONTROLLERS & ENGINE
+        function updateRehabHUD(metrics) {
+            document.getElementById('rehab-score').textContent = metrics.score;
+            document.getElementById('rehab-combo').textContent = metrics.combo;
+            document.getElementById('rehab-acc').textContent = `${metrics.accuracy.toFixed(0)}%`;
+            document.getElementById('rehab-avg-acc').textContent = `${metrics.avg_accuracy.toFixed(0)}%`;
+            document.getElementById('rehab-smooth').textContent = `${metrics.smoothness.toFixed(0)}%`;
+        }
+
+        let activeRehabProfile = 'corner_to_center';
+
+        async function selectRehabProfile(profile) {
+            activeRehabProfile = profile;
+            
+            // Remove active class from all template cards in rehab
+            document.querySelectorAll('#tab-rehab .template-card').forEach(c => c.classList.remove('active'));
+            
+            // Add active class to selected template card
+            let cardId = 'card-corner';
+            if (profile === 'rainbow') cardId = 'card-rainbow';
+            else if (profile === 'bouncing_ball') cardId = 'card-bounce';
+            else if (profile === 'spiral') cardId = 'card-spiral';
+            
+            const activeCard = document.getElementById(cardId);
+            if (activeCard) activeCard.classList.add('active');
+            
+            await pushRehabConfig();
+        }
+
+        async function pushRehabConfig() {
+            const speed = parseFloat(document.getElementById('rehab-speed').value);
+            const size = parseFloat(document.getElementById('rehab-size').value);
+            const complexity = document.getElementById('rehab-complexity').value;
+
+            document.getElementById('rehab-speed-lbl').textContent = `${speed.toFixed(1)}x`;
+            document.getElementById('rehab-size-lbl').textContent = `${size.toFixed(0)}px`;
+
+            await postControl('rehab_config', {
+                profile: activeRehabProfile,
+                speed: speed,
+                size: size,
+                complexity: complexity
+            });
+        }
+
+        async function resetRehabTelemetry() {
+            await postControl('select_game', { game: 'clinical_rehab' });
+        }
+
+        const canvasRehab = document.getElementById('canvas-rehab');
+        const ctxRehab = canvasRehab.getContext('2d');
+        const rehabParticles = [];
+        let rehabTargetTrail = [];
+
+        function drawRehabGame() {
+            if (currentTab === 'rehab' && latestGazePacket && latestGazePacket.active_game === 'clinical_rehab') {
+                ctxRehab.clearRect(0, 0, canvasRehab.width, canvasRehab.height);
+                
+                // 1. Draw elegant background grid lines
+                ctxRehab.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+                ctxRehab.lineWidth = 1;
+                for (let x = 0; x < canvasRehab.width; x += 40) {
+                    ctxRehab.beginPath();
+                    ctxRehab.moveTo(x, 0);
+                    ctxRehab.lineTo(x, canvasRehab.height);
+                    ctxRehab.stroke();
+                }
+                for (let y = 0; y < canvasRehab.height; y += 40) {
+                    ctxRehab.beginPath();
+                    ctxRehab.moveTo(0, y);
+                    ctxRehab.lineTo(canvasRehab.width, y);
+                    ctxRehab.stroke();
+                }
+
+                const metrics = latestGazePacket.game_metrics;
+                if (metrics && metrics.target_pos) {
+                    const tx = (metrics.target_pos[0] / 1920) * canvasRehab.width;
+                    const ty = (metrics.target_pos[1] / 1080) * canvasRehab.height;
+                    const targetSize = metrics.caught ? (metrics.size || 20) * 1.3 : (metrics.size || 20);
+
+                    // Maintain rolling target trail history
+                    rehabTargetTrail.push({ x: tx, y: ty, time: Date.now() });
+                    if (rehabTargetTrail.length > 25) {
+                        rehabTargetTrail.shift();
+                    }
+
+                    const profile = metrics.active_mode || activeRehabProfile;
+
+                    if (profile === 'corner_to_center') {
+                        // Draw faint neon guide paths
+                        ctxRehab.strokeStyle = 'rgba(0, 229, 255, 0.04)';
+                        ctxRehab.lineWidth = 2;
+                        ctxRehab.setLineDash([5, 5]);
+                        
+                        const corners = [
+                            { x: canvasRehab.width * 0.08, y: canvasRehab.height * 0.08 },
+                            { x: canvasRehab.width * 0.92, y: canvasRehab.height * 0.08 },
+                            { x: canvasRehab.width * 0.08, y: canvasRehab.height * 0.92 },
+                            { x: canvasRehab.width * 0.92, y: canvasRehab.height * 0.92 }
+                        ];
+                        const cx = canvasRehab.width / 2;
+                        const cy = canvasRehab.height / 2;
+                        
+                        corners.forEach(cor => {
+                            ctxRehab.beginPath();
+                            ctxRehab.moveTo(cor.x, cor.y);
+                            ctxRehab.lineTo(cx, cy);
+                            ctxRehab.stroke();
+                        });
+                        ctxRehab.setLineDash([]); // Reset dash
+
+                        // Draw Central Fixation Portal
+                        ctxRehab.save();
+                        ctxRehab.beginPath();
+                        ctxRehab.arc(cx, cy, 30, 0, 2 * Math.PI);
+                        
+                        const pulseScale = 1.0 + Math.sin(Date.now() / 150) * 0.08;
+                        ctxRehab.shadowBlur = 15 * pulseScale;
+                        ctxRehab.shadowColor = 'var(--accent-cyan)';
+                        ctxRehab.strokeStyle = 'rgba(0, 229, 255, 0.2)';
+                        ctxRehab.lineWidth = 3;
+                        ctxRehab.stroke();
+                        ctxRehab.restore();
+
+                        // Shooting Comet rendering
+                        ctxRehab.save();
+                        ctxRehab.shadowBlur = 20;
+                        ctxRehab.shadowColor = 'var(--accent-pink)';
+                        
+                        // Draw stardust comet tail
+                        if (rehabTargetTrail.length > 1) {
+                            for (let i = 1; i < rehabTargetTrail.length; i++) {
+                                const pt1 = rehabTargetTrail[i-1];
+                                const pt2 = rehabTargetTrail[i];
+                                const opacity = i / rehabTargetTrail.length * 0.45;
+                                
+                                ctxRehab.strokeStyle = `rgba(255, 0, 127, ${opacity})`;
+                                ctxRehab.lineWidth = (i / rehabTargetTrail.length) * targetSize * 0.8;
+                                ctxRehab.lineCap = 'round';
+                                ctxRehab.beginPath();
+                                ctxRehab.moveTo(pt1.x, pt1.y);
+                                ctxRehab.lineTo(pt2.x, pt2.y);
+                                ctxRehab.stroke();
+                            }
+                        }
+
+                        // Comet Head
+                        ctxRehab.fillStyle = 'var(--accent-pink)';
+                        ctxRehab.beginPath();
+                        ctxRehab.arc(tx, ty, targetSize / 2, 0, 2 * Math.PI);
+                        ctxRehab.fill();
+                        ctxRehab.restore();
+
+                    } else if (profile === 'rainbow') {
+                        // Draw beautiful translucent parabolic guide arch
+                        const rx = canvasRehab.width * 0.35;
+                        const ry = canvasRehab.height * 0.28;
+                        const cx = canvasRehab.width / 2;
+                        const base_y = canvasRehab.height * 0.70;
+
+                        ctxRehab.save();
+                        const pathGrad = ctxRehab.createLinearGradient(cx - rx, base_y, cx + rx, base_y);
+                        pathGrad.addColorStop(0, 'rgba(0, 229, 255, 0.01)');
+                        pathGrad.addColorStop(0.2, 'rgba(0, 229, 255, 0.08)');
+                        pathGrad.addColorStop(0.5, 'rgba(255, 0, 127, 0.12)');
+                        pathGrad.addColorStop(0.8, 'rgba(255, 214, 0, 0.08)');
+                        pathGrad.addColorStop(1, 'rgba(255, 214, 0, 0.01)');
+                        
+                        ctxRehab.strokeStyle = pathGrad;
+                        ctxRehab.lineWidth = 14;
+                        ctxRehab.lineCap = 'round';
+                        ctxRehab.beginPath();
+                        
+                        for (let t = 0; t <= 1.0; t += 0.02) {
+                            const ax = cx - rx + 2.0 * rx * t;
+                            const ay = base_y - ry * Math.sin(Math.PI * t);
+                            if (t === 0) ctxRehab.moveTo(ax, ay);
+                            else ctxRehab.lineTo(ax, ay);
+                        }
+                        ctxRehab.stroke();
+                        ctxRehab.restore();
+
+                        // Magic glowing sphere
+                        ctxRehab.save();
+                        ctxRehab.shadowBlur = 18;
+                        ctxRehab.shadowColor = 'var(--accent-cyan)';
+                        
+                        // Draw stardust trail
+                        if (rehabTargetTrail.length > 1) {
+                            for (let i = 1; i < rehabTargetTrail.length; i++) {
+                                const pt1 = rehabTargetTrail[i-1];
+                                const pt2 = rehabTargetTrail[i];
+                                const opacity = i / rehabTargetTrail.length * 0.5;
+                                
+                                ctxRehab.strokeStyle = `rgba(0, 229, 255, ${opacity})`;
+                                ctxRehab.lineWidth = (i / rehabTargetTrail.length) * targetSize * 0.6;
+                                ctxRehab.beginPath();
+                                ctxRehab.moveTo(pt1.x, pt1.y);
+                                ctxRehab.lineTo(pt2.x, pt2.y);
+                                ctxRehab.stroke();
+                            }
+                        }
+
+                        ctxRehab.fillStyle = 'var(--accent-cyan)';
+                        ctxRehab.beginPath();
+                        ctxRehab.arc(tx, ty, targetSize / 2, 0, 2 * Math.PI);
+                        ctxRehab.fill();
+                        ctxRehab.restore();
+
+                    } else if (profile === 'bouncing_ball') {
+                        const floor_y = canvasRehab.height * 0.82;
+                        const ceiling_y = canvasRehab.height * 0.15;
+                        const margin_x = canvasRehab.width * 0.08;
+
+                        // Draw floor and ceiling boundaries
+                        ctxRehab.strokeStyle = 'rgba(255, 214, 0, 0.07)';
+                        ctxRehab.lineWidth = 3;
+                        
+                        ctxRehab.beginPath();
+                        ctxRehab.moveTo(margin_x, floor_y);
+                        ctxRehab.lineTo(canvasRehab.width - margin_x, floor_y);
+                        ctxRehab.stroke();
+                        
+                        ctxRehab.beginPath();
+                        ctxRehab.moveTo(margin_x, ceiling_y);
+                        ctxRehab.lineTo(canvasRehab.width - margin_x, ceiling_y);
+                        ctxRehab.stroke();
+                        
+                        // Side borders
+                        ctxRehab.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+                        ctxRehab.lineWidth = 1.5;
+                        ctxRehab.beginPath();
+                        ctxRehab.moveTo(margin_x, ceiling_y);
+                        ctxRehab.lineTo(margin_x, floor_y);
+                        ctxRehab.moveTo(canvasRehab.width - margin_x, ceiling_y);
+                        ctxRehab.lineTo(canvasRehab.width - margin_x, floor_y);
+                        ctxRehab.stroke();
+
+                        // Squash and stretch bounce sphere
+                        ctxRehab.save();
+                        ctxRehab.shadowBlur = 16;
+                        ctxRehab.shadowColor = 'var(--accent-yellow)';
+                        
+                        // Bubble trails
+                        if (rehabTargetTrail.length > 1) {
+                            for (let i = 1; i < rehabTargetTrail.length; i++) {
+                                const pt = rehabTargetTrail[i];
+                                const opacity = i / rehabTargetTrail.length * 0.4;
+                                ctxRehab.fillStyle = `rgba(255, 214, 0, ${opacity})`;
+                                ctxRehab.beginPath();
+                                ctxRehab.arc(pt.x, pt.y, (i / rehabTargetTrail.length) * targetSize * 0.4, 0, 2 * Math.PI);
+                                ctxRehab.fill();
+                            }
+                        }
+
+                        let sx = targetSize;
+                        let sy = targetSize;
+                        const distToFloor = Math.abs(ty - floor_y);
+                        if (distToFloor < 15) {
+                            const factor = distToFloor / 15;
+                            sx = targetSize * (1.2 - factor * 0.2);
+                            sy = targetSize * (0.8 + factor * 0.2);
+                        }
+
+                        ctxRehab.fillStyle = 'var(--accent-yellow)';
+                        ctxRehab.beginPath();
+                        ctxRehab.ellipse(tx, ty, sx / 2, sy / 2, 0, 0, 2 * Math.PI);
+                        ctxRehab.fill();
+                        ctxRehab.restore();
+
+                    } else if (profile === 'spiral') {
+                        const max_r = Math.min(canvasRehab.width, canvasRehab.height) * 0.38;
+                        const cx = canvasRehab.width / 2;
+                        const cy = canvasRehab.height / 2;
+                        
+                        // Draw spiral background guide
+                        ctxRehab.save();
+                        ctxRehab.strokeStyle = 'rgba(0, 255, 102, 0.03)';
+                        ctxRehab.lineWidth = 1.5;
+                        ctxRehab.beginPath();
+                        
+                        const max_theta = 5.5 * Math.PI;
+                        for (let th = 0.1; th <= max_theta; th += 0.05) {
+                            const r = max_r * (th / max_theta);
+                            const sx = cx + r * Math.cos(th);
+                            const sy = cy + r * Math.sin(th);
+                            if (th === 0.1) ctxRehab.moveTo(sx, sy);
+                            else ctxRehab.lineTo(sx, sy);
+                        }
+                        ctxRehab.stroke();
+                        ctxRehab.restore();
+
+                        // Rotational orbital star
+                        ctxRehab.save();
+                        ctxRehab.shadowBlur = 20;
+                        ctxRehab.shadowColor = 'var(--accent-green)';
+                        
+                        // Star trails
+                        if (rehabTargetTrail.length > 1) {
+                            for (let i = 1; i < rehabTargetTrail.length; i++) {
+                                const pt1 = rehabTargetTrail[i-1];
+                                const pt2 = rehabTargetTrail[i];
+                                const opacity = i / rehabTargetTrail.length * 0.55;
+                                
+                                ctxRehab.strokeStyle = `rgba(0, 255, 102, ${opacity})`;
+                                ctxRehab.lineWidth = (i / rehabTargetTrail.length) * targetSize * 0.7;
+                                ctxRehab.beginPath();
+                                ctxRehab.moveTo(pt1.x, pt1.y);
+                                ctxRehab.lineTo(pt2.x, pt2.y);
+                                ctxRehab.stroke();
+                            }
+                        }
+
+                        ctxRehab.fillStyle = 'var(--accent-green)';
+                        ctxRehab.beginPath();
+                        ctxRehab.arc(tx, ty, targetSize / 2, 0, 2 * Math.PI);
+                        ctxRehab.fill();
+                        ctxRehab.restore();
+                    }
+
+                    // Eye contact spark bursts
+                    if (metrics.caught) {
+                        for (let i = 0; i < 2; i++) {
+                            let pColor = 'var(--accent-pink)';
+                            if (profile === 'rainbow') pColor = 'var(--accent-cyan)';
+                            else if (profile === 'bouncing_ball') pColor = 'var(--accent-yellow)';
+                            else if (profile === 'spiral') pColor = 'var(--accent-green)';
+
+                            rehabParticles.push({
+                                x: tx,
+                                y: ty,
+                                vx: (Math.random() - 0.5) * 4.5,
+                                vy: (Math.random() - 0.5) * 4.5,
+                                life: 1.0,
+                                color: pColor
+                            });
+                        }
+                    }
+                }
+
+                // Render active sparkles
+                for (let i = rehabParticles.length - 1; i >= 0; i--) {
+                    const p = rehabParticles[i];
+                    p.life -= 0.025;
+                    if (p.life <= 0) {
+                        rehabParticles.splice(i, 1);
+                        continue;
+                    }
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    
+                    ctxRehab.save();
+                    ctxRehab.globalAlpha = p.life;
+                    ctxRehab.shadowBlur = 6;
+                    ctxRehab.shadowColor = p.color;
+                    ctxRehab.fillStyle = p.color;
+                    ctxRehab.beginPath();
+                    ctxRehab.arc(p.x, p.y, p.life * 4.5, 0, 2 * Math.PI);
+                    ctxRehab.fill();
+                    ctxRehab.restore();
+                }
+
+                drawVirtualCursor(ctxRehab, canvasRehab, latestGazePacket);
+            }
+            requestAnimationFrame(drawRehabGame);
+        }
+
+        // Initialize App & Canvas triggers
+        window.onload = () => {
+            connectSSE();
+            resizeCanvases();
+            setTimeout(resizeCanvases, 500); // safety catch
+            
+            // Start requestAnimationFrame gameloops
+            drawPursuitGame();
+            drawDrawingGame();
+            drawColoringGame();
+            drawBlinkGame();
+            drawRehabGame();
+        };
+    </script>
+</body>
+</html>

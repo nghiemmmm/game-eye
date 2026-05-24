@@ -1,127 +1,165 @@
-# Computer Pointer Controller
+# GameEye AI: Eye Rehabilitation & Gaming Platform
 
-This is a computer vision application that moves the mouse pointer based on eye movements. Four Intel pretrained models were employed in the detection pipeline:
-- face-detection-adas-binary-0001 - for detection of human face
-- to head-pose-estimation-adas-0001 - for detection of head poses
-- landmarks-regression-retail-0009 - for detection of facial landmarks (eyes, nose, etc)
-- gaze-estimation-adas-0002 - for detection of eye gazes
+Welcome to **GameEye AI**, a state-of-the-art **AI-Powered Eye Rehabilitation and Gaming Platform**! This console has been transformed from a legacy Intel OpenVINO pointer project into a highly modular, browser-based, interactive gaming suite using modern **MediaPipe Face Mesh** and **Flask Server-Sent Events (SSE)**.
 
-The following diagram illustrates the workflow:  
-![workflow-diagram](images/pipeline.png)
+Designed with clinical accessibility in mind, GameEye AI tracks eye movement, facial landmarks, and head pose in real-time, providing smooth, stable, and highly responsive gaze interaction without needing heavy local installations or proprietary hardware.
 
-## Project Directories
+---
+
+## 🚀 Key Features
+
+* **Legacy-Free Architecture**: Operates fully on **MediaPipe (0.10.x)** and **OpenCV** — no XML/BIN models, Intel OpenVINO tools, or legacy C++ engines required.
+* **Hybrid Web Coordination**: High-performance backend tracking runs in Python, while the user interfaces and game surfaces are rendered dynamically inside any modern web browser via a high-fidelity **Glassmorphic Cyber-HUD Dashboard**.
+* **New Interaction Philosophy**: 
+  * **Outside Gameplay**: Standard physical mouse, keyboard, and touchpad controls are untouched for standard browser navigation. Gaze tracking runs silently in the background to supply live diagnostics.
+  * **In Gameplay**: Switching to training sessions locks physical cursors and enables dedicated **Eye Control Mode** (custom visual canvas pointer, blink-clicking, and dwell fixations).
+* **6-Stage Custom Gaze Stabilization Layer**:
+  * *Adaptive One Euro Filter*: Modulates cutoff frequency based on eye velocity to capture saccades instantly while freezing micro-tremor jitters during focus.
+  * *Tremor Dead Zone*: Suppresses involuntary micro-saccades using a sliding interpolation radius.
+  * *Fixation Centroid Lock*: Freezes coordinates on target regions during focused looks, unlocking instantly upon deliberate eye movement.
+  * *Velocity Clamping*: Clamps sudden coordinate teleportations caused by blink occlusions or noise.
+  * *Relative Analog Joystick Mode*: Translates eye displacement from the screen center into drift steering speeds (like a physical analog joystick) for accessibility.
+  * *Ridge L2 Regression Fit*: Bounds coordinate calibration matrices to prevent mathematical over-sensitivity.
+
+---
+
+## 📂 Project Architecture
+
 ```
-┣ bin
-┃ ┗ demo.mp4
-┣ images/
-┃ ┗ pipeline.png
+┣ bin/
+┃ ┗ demo.mp4                    # Pre-compiled high-quality demo video for local testing
 ┣ src/
-┃ ┣ face_detection.py
-┃ ┣ facial_landmarks_detection.py
-┃ ┣ gaze_estimation.py
-┃ ┣ head_pose_estimation.py
-┃ ┣ input_feeder.py
-┃ ┣ main.py
-┃ ┗ mouse_controller.py
-┣ .gitignore
-┣ README.md
-┗ requirements.txt
+┃ ┣ controllers/
+┃ ┃ ┗ mouse_controller.py       # Core native OS cursor wrapper
+┃ ┣ core/
+┃ ┃ ┣ face_mesh_runner.py       # MediaPipe Face Mesh landmark pipelines
+┃ ┃ ┣ head_pose.py              # PnP head orientation estimation
+┃ ┃ ┣ gaze_estimator.py         # Regularized mapping & sample cleaner
+┃ ┃ ┣ one_euro_filter.py        # 2D speed-adaptive tremor filter
+┃ ┃ ┗ filter.py                 # Legacy Adaptive EMA filter wrapper
+┃ ┣ debug/
+┃ ┃ ┗ gaze_debug_overlay.py     # Live OpenCV HUD vector dashboard overlay
+┃ ┣ games/
+┃ ┃ ┣ cat_mouse_game.py         # Mèo & Chuột (Smooth Pursuit Trainer)
+┃ ┃ ┣ eye_draw_game.py          # Gaze Canvas (Shape Tracing Trainer)
+┃ ┃ ┣ coloring_game.py          # Tô Màu Dwell (Fixation Dwell & Fill)
+┃ ┃ ┗ blink_challenge.py        # Blink Rhythm Challenge (Fatigue & Delay Tracker)
+┃ ┣ interactions/
+┃ ┃ ┣ interaction_mode_manager.py # Controls NORMAL, EYE_GAME, and CALIBRATION states
+┃ ┃ ┣ gaze_cursor.py            # Coordinate stabilization pipeline coordinator
+┃ ┃ ┣ fixation_lock.py          # Spatial-temporal dwell coordinate latch
+┃ ┃ ┣ fixation_detector.py      # In-game Dwell and target hit-tester
+┃ ┃ ┣ deadzone_filter.py        # Micro-tremor suppressor
+┃ ┃ ┣ velocity_filter.py        # Teleportation spike blocker
+┃ ┃ ┣ gaze_predictor.py         # Latency-compensating extrapolator
+┃ ┃ ┣ blink_actions.py          # EAR wink and blink gesture classifier
+┃ ┃ ┗ trajectory_tracker.py     # Equidistant trajectory shape similarity calculator
+┃ ┣ views/
+┃ ┃ ┣ web_server.py             # Flask Web Server & SSE Stream Controller
+┃ ┃ ┗ visualizer.py             # OpenCV local window drawing engine
+┃ ┣ templates/
+┃ ┃ ┗ index.html                # Premium Dashboard frontend UI and HTML5 game surfaces
+┃ ┗ main.py                     # Primary pipeline coordinator & entrypoint
+┣ requirements.txt              # Strict version-locked project dependencies
+┗ README.md                     # This file
 ```
 
-## Project Set Up and Installation
-1. Clone (or download) this repo
-```
-git clone https://github.com/Ileriayo/computer_pointer_controller.git
+---
 
-cd computer_pointer_controller
+## ⚙️ Project Setup & Installation
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/nghiemmmm/game-eye.git
+cd game-eye
 ```
 
-2. Create a virtual environment
-e.g.
-```
-virtualenv venv
+### 2. Create and Activate a Virtual Environment
+```bash
+# Windows
+python -m venv venv
+.\venv\Scripts\activate
 
+# macOS / Linux
+python3 -m venv venv
 source venv/bin/activate
 ```
 
-3. Install application dependencies
+### 3. Install strictly version-locked dependencies
+```bash
+pip install -r requirements.txt
 ```
-pip3 install -r requirements.txt
+> **Note**: To prevent compiled MediaPipe C++ symbol lookup crashes on newer environments, our pipeline utilizes a strict lock on `numpy==1.26.4` and `mediapipe==0.10.14`.
+
+---
+
+## 🎮 How to Run
+
+Launch the platform coordinator from the repository root directory. The web console will serve at **`http://localhost:5000`**.
+
+### 1. Standard Live Web Cam Feed (Default)
+Runs gaze-tracking in the background. Use the dashboard via physical mouse controls; when entering games, gaze training will activate automatically.
+```bash
+python src/main.py
 ```
 
-4. Download the required models using the model downloader
-```
-mkdir -p models
-
-python3  <path/to/downloader.py> --name <model-name> -o models
-```
-
-## Demo
-Navigate to the `src/` directory and execute the `main.py` script with the required arguments.
-See the [documentation](#documentation) for more info.
-```
-python3 main.py <arguments>
+### 2. Run with Video File Input (Testing)
+Ideal for testing setup correctness, debugging filters, or running on systems without a connected camera.
+```bash
+python src/main.py -i bin/demo.mp4
 ```
 
-## Documentation
+### 3. Debug Overlay Mode
+Launches a local OpenCV pop-up window detailing stabilization vectors, raw gaze targets, dead zone circle boundaries, and fixation lock indicators.
+```bash
+python src/main.py -debug
+```
 
-| Arguments  | Description                                                                                                     | Required |
-|------------|-----------------------------------------------------------------------------------------------------------------|----------|
-| -h, --help | show this help message and exit                                                                                 | False    |
-| -cpu_ext   | MKLDNN (CPU) targeted custom layers. Absolute path to a shared library with the kernels impl.                   | False    |
-| -m_fd      | *Path to a trained model for face detection                                                                     | True     |
-| -m_hpe     | *Path to a trained model for head pose estimation                                                               | True     |
-| -m_ld      | *Path to a trained model for facial landmark detection                                                          | True     |
-| -m_ge      | *Path to a trained model for gaze estimation                                                                    | True     |
-| -i         | *Path to image or video file or specify 'cam' for webcam live feed                                              | True     |
-| -d         | Target device to infer on: CPU, GPU, FPGA or MYRIAD is acceptable (CPU by default)                              | False    |
-| -pt        | Probability treshold for face detection model                                                                   | False    |
-| -v         | Visualization flag - set to no display by default, to set display frames, specify 't' or 'yes' or 'true' or '1' | False    |
+### 4. Enable Native Desktop OS Cursor Control
+Overriding the desktop mouse cursor with eye tracking is **disabled by default** to avoid micro-jitters outside of gameplay. If you wish to let eye tracking control the actual OS cursor:
+```bash
+python src/main.py -enable_os_mouse
+```
 
-*Do not add the model extension (e.g., .xml or .bin)
+### 5. Advanced Stabilizer CLI Modifiers
+* **Relative Analog Joystick Steering**: Activates analog drift movement where looking away from the screen center acts as a progressive virtual joystick (great for motor-impaired users):
+  ```bash
+  python src/main.py -relative
+  ```
+* **Fallback legacy EMA filter**: Switches core stabilizers from the advanced One Euro Filter to the legacy Adaptive Exponential Moving Average (EMA) filter:
+  ```bash
+  python src/main.py -ema
+  ```
+* **Headless Background Operation**: Suppresses the local OpenCV pop-up frame completely to operate fully inside browser views (saves CPU performance):
+  ```bash
+  python src/main.py -no_vis
+  ```
 
-## Benchmarks
+---
 
-<table>
-    <thead>
-        <tr>
-            <th colspan=3> Face Detection Model (FP32-INT1) </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td><img src='bin/metrics/inf_time_fd.png'/></td>
-            <td><img src='bin/metrics/load_time_fd.png'/></td>
-            <td><img src='bin/metrics/fps_fd.png'/></td>
-        </tr>
-    </tbody>
-</table>
+## 🎯 Gameplay & Training Modules
 
-<table>
-    <thead>
-        <tr>
-            <th colspan=3> Facial Landmark, Head Pose Estimation & Gaze Estimation Models (FP16, FP16-INT8, FP32) </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr>
-            <td><img src='bin/metrics/inf_time.png'/></td>
-            <td><img src='bin/metrics/load_time.png'/></td>
-            <td><img src='bin/metrics/fps.png'/></td>
-        </tr>
-    </tbody>
-</table>
+1. **Mouse & Cat (Smooth Pursuit)**
+   * **Rehab Focus**: Smooth continuous eye pursuit tracking.
+   * **Rules**: Keep focus on the moving target Mouse. The Cat's chase speed adaptively adjusts based on your real-time **Smoothness** and **Accuracy** metrics.
+2. **Gaze Canvas (Trajectory Tracing)**
+   * **Rehab Focus**: Precision motor control.
+   * **Rules**: Follow shape templates (Circle, Star, Heart, Letter A) with your gaze. Press `SPACE` to start/stop drawing; compares paths using equidistant resampled similarity scores.
+3. **Coloring Dwell (Fixation & Blink)**
+   * **Rehab Focus**: Concentrated fixation lock & cognitive motor trigger.
+   * **Rules**: Hover your gaze (dwell) over canvas flower petals to highlight them. Perform a quick blink gesture to fill the active petal with neon color.
+4. **Blink Rhythm (Fatigue Tracker)**
+   * **Rehab Focus**: Eye response times & fatigue index monitoring.
+   * **Rules**: Clear falling bubbles crossing the target line by performing double-blinks or single-eye left/right winks. A warning flashes if average reaction latency drops below safety baselines.
 
-## Results
-From the two groups of diagrams above (three each):
-- group 1: a single model precision (FP32-INT1) of the face detection model was tested against different model precisions for the other three models in the pipeline,
-- group 2: the three remaining models were comapred with each other based on their corresponding model precisions.
+---
 
-#### Group 1
-Looking at the FP16-INT8 columns, the load time for the face detection model had the lowest inference time and highest fps. It also took the least amount of time to load the model into the Inference Engine. FP16 models store dat using half the bits required for FP32 models, hence it is no wonder that the time it takes to load them into the Inference Engine will be faster than that of FP32. Ditto for processing speed.
+## 📈 Optimization & Visual HUD
 
-#### Group 2
-In the seccond group (the three remaining models), the model load time for the gaze estimation model appeared to be the highest out of all three. Across all model precisions, the Facial Landmark model had the least inference time, but the Gaze Estimation model seemed to have slowed down the rate at which the system carried out inference, thereby having the lowest fps.
-
-### Edge Cases
-Using a live input feed from the webcam, whenver a face is not being detected, due to low lighting or simply because there is no face in the camera's line of view the system crashes. I handled this by displaying a text on the webcam feed that allows the user know that no face is currently being detected. Once the user make the neccessary adjustments and there is now a detection, the flow continues.
+* **Decoupled Update Frequency**: Face mesh tracking runs at maximum webcam capability, while streaming cursor packet rates are decoupled to **25Hz** to prune high-frequency tremors.
+* **Pulsing Cyber Status Badge**: A glowing badge on the sidebar indicates active platform states:
+  * <span style="color:#8c7fbc">●</span> `NORMAL MODE`
+  * <span style="color:#00ff66">●</span> `EYE TRAINING ACTIVE`
+  * <span style="color:#ff007f">●</span> `CALIBRATING`
+  * <span style="color:#00e5ff">●</span> `DEBUG MODE`
+* **SVG Radial Progress Rings**: Features a `1000ms` animated progress ring around calibration dots. This encourages the user to hold their eye focus completely steady during backend data collection, guaranteeing maximum calibration alignment.

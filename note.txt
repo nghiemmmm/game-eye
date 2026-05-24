@@ -1,0 +1,3 @@
+.\venv\Scripts\python.exe src/main.py -i cam -no_vis
+.\venv\Scripts\python.exe src/main.py -i bin/demo.mp4 -no_vis -debug
+http://localhost:5000

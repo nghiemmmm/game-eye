@@ -112,9 +112,14 @@ class GazeEstimator:
         B_x = np.array(B_x, dtype=np.float32)
         B_y = np.array(B_y, dtype=np.float32)
 
-        # Solve least squares system
-        self.coeff_x, _, _, _ = np.linalg.lstsq(A, B_x, rcond=None)
-        self.coeff_y, _, _, _ = np.linalg.lstsq(A, B_y, rcond=None)
+        # Apply L2 (Ridge) Regularization to constrain coefficients and stabilize mouse pointer speed.
+        # This prevents ill-conditioned systems from magnifying noise and causing wild cursor jumps.
+        lambda_reg = 0.25
+        A_T_A = np.dot(A.T, A)
+        reg_matrix = A_T_A + lambda_reg * np.eye(A.shape[1])
+        
+        self.coeff_x = np.linalg.solve(reg_matrix, np.dot(A.T, B_x))
+        self.coeff_y = np.linalg.solve(reg_matrix, np.dot(A.T, B_y))
 
         log.info("Calibration successfully fit.")
         log.info(f"Coefficients X: {self.coeff_x}")
@@ -154,3 +159,31 @@ class GazeEstimator:
         y_mapped = np.clip(y_mapped, 0, screen_height)
 
         return int(round(x_mapped)), int(round(y_mapped))
+
+    def clean_calibration_samples(self, samples_list):
+        """
+        Filters multi-frame feature vectors collected for a single calibration point.
+        Applies outlier rejection (blinks, data anomalies) and returns the robust average vector.
+        
+        :param samples_list: List of numpy arrays containing [1, h_ratio, v_ratio, yaw/100, pitch/100]
+        :return: Averaged, clean feature numpy array
+        """
+        if not samples_list:
+            return None
+
+        valid_samples = []
+        for vec in samples_list:
+            h_ratio = vec[1]
+            v_ratio = vec[2]
+            
+            # Outlier rejection: if user blinks or tracks poorly, ratios shift radically.
+            # Ratios should reside within natural bounds [0.15, 0.85] during steady focus
+            if 0.15 <= h_ratio <= 0.85 and 0.15 <= v_ratio <= 0.85:
+                valid_samples.append(vec)
+
+        if not valid_samples:
+            # Fallback: if all frames are rejected, return standard average to prevent crash
+            return np.mean(samples_list, axis=0)
+
+        # Return weighted/clean median or mean vector of stable frames
+        return np.mean(valid_samples, axis=0)
