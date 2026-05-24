@@ -1,0 +1,1 @@
+# Core MediaPipe pipeline components

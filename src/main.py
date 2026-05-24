@@ -1,152 +1,212 @@
 import os
 import sys
 import cv2
-import logging
 import time
-from argparse import ArgumentParser
-from openvino.inference_engine import IECore
+import logging
+import argparse
+import numpy as np
 
+# Add src folder to sys.path to ensure absolute imports work correctly
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+from core.face_mesh_runner import FaceMeshRunner
+from core.head_pose import HeadPoseEstimator
+from core.gaze_estimator import GazeEstimator
+from core.filter import AdaptiveEMAFilter
+from core.calibration import CalibrationManager
+from controllers.mouse_controller import MouseController
+from views.visualizer import Visualizer
 from input_feeder import InputFeeder
-from face_detection import FaceDetection
-from facial_landmarks_detection import FacialLandmarks
-from head_pose_estimation import HeadPoseEstimation
-from gaze_estimation import GazeEstimation
-from mouse_controller import MouseController
-from model_metrics import ModelMetrics
-from visualize import Visualizer
 
-log = logging.getLogger(__name__)
-
-model_precision_fd = 'FP32-INT1'
-
-# model_precision = 'FP16'
-# model_precision = 'FP16-INT8'
-model_precision = 'FP32'
-
-# Default path for models (for ease of testing in development)
-m_fd = '../models/intel/face-detection-adas-binary-0001/' + model_precision_fd +'/face-detection-adas-binary-0001'
-m_hpe = '../models/intel/head-pose-estimation-adas-0001/' + model_precision + '/head-pose-estimation-adas-0001'
-m_ld = '../models/intel/landmarks-regression-retail-0009/' + model_precision + '/landmarks-regression-retail-0009'
-m_ge = '../models/intel/gaze-estimation-adas-0002/' + model_precision + '/gaze-estimation-adas-0002'
-input_stream = '../bin/demo.mp4'
+# Configure Logging with beautiful format
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
+    handlers=[logging.StreamHandler(sys.stdout)]
+)
+log = logging.getLogger("MainPipeline")
 
 def build_argparser():
-    '''
-    Parse command line arguments.
-    :return: command line arguments
-    '''
-    parser = ArgumentParser(description = 'Computer Pointer Controller')
-    required = parser.add_argument_group('required arguments')
-
-    required.add_argument('-m_fd', type=str, required=True, default=m_fd, help='Path to a trained model for face detection')
-    required.add_argument('-m_hpe', type=str, required=True, default=m_hpe, help='Path to a trained model for head pose estimation')
-    required.add_argument('-m_ld', type=str, required=True, default=m_ld, help='Path to a trained model for facial landmark detection')
-    required.add_argument('-m_ge', type=str, required=True, default=m_ge, help='Path to a trained model for gaze estimation')
-    required.add_argument('-i', type=str, required=True, default=input_stream, help='Path to image or video file, otherwise specify \'cam\' for live feed')
-    required.add_argument('-d', type=str, required=False, default='CPU', help='Specify the target device to infer on: CPU, GPU, FPGA or MYRIAD is acceptable. Sample will look for a suitable plugin for device specified (CPU by default)')
-    required.add_argument('-pt', type=float, required=False, default=0.65, help='Probablity threshold for face detection')
-    required.add_argument('-v', type=str2bool, required=False, default=False, help='Visualization flag - set to no display by default, to set display frames, specify \'t\' or \'yes\' or \'true\' or \'1\'')
-    parser.add_argument('-cpu_ext', type=str, required=False, default=None, help='MKLDNN (CPU)-targeted custom layers. Absolute path to a shared library with the kernels impl.')
+    parser = argparse.ArgumentParser(description="MediaPipe Computer Pointer Controller")
+    parser.add_argument(
+        '-i', type=str, required=False, default='cam',
+        help="Path to image/video file, or specify 'cam' for live webcam feed (default: 'cam')"
+    )
+    parser.add_argument(
+        '-no_vis', action='store_true',
+        help="Disable visualization window (useful for headless/background testing)"
+    )
     return parser
 
-def str2bool(v):
-    return v.lower() in ('yes', 'true', 't', '1')
+def main():
+    args = build_argparser().parse_args()
+    show_vis = not args.no_vis
+    log.info("Starting modern MediaPipe Gaze Tracking Pipeline...")
 
-def pipeline(args):
-    feed=InputFeeder(args.i)
+    # 1. Initialize Controller and Core modules
+    mouse = MouseController()
+    screen_w, screen_h = mouse.get_screen_size()
+
+    feed = InputFeeder(args.i)
     feed.load_data()
 
-    FaceDetectionPipe = FaceDetection(args.m_fd, args.pt, args.d, args.cpu_ext)
-    load_time = time.time()
-    FaceDetectionPipe.load_model()
-    load_time_fd = time.time() - load_time
+    mesh_runner = FaceMeshRunner()
+    head_pose = HeadPoseEstimator()
+    gaze = GazeEstimator()
+    coord_filter = AdaptiveEMAFilter()
+    calibrator = CalibrationManager(screen_w, screen_h)
+    visualizer = Visualizer()
 
-    FacialLandmarksPipe = FacialLandmarks(args.m_ld, args.d, args.cpu_ext)
-    load_time = time.time()
-    FacialLandmarksPipe.load_model()
-    load_time_ld = time.time() - load_time
+    # 2. Main Window setup
+    window_name = "Computer Pointer Controller"
+    if show_vis:
+        cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
+        if calibrator.screen_width > 1200:
+            cv2.resizeWindow(window_name, 960, 540)
 
-    HeadPoseEstimationPipe = HeadPoseEstimation(args.m_hpe, args.d, args.cpu_ext)
-    load_time = time.time()
-    HeadPoseEstimationPipe.load_model()
-    load_time_hpe = time.time() - load_time
+    # State variables
+    blink_frames = 0
+    wink_cooldown = 0
+    is_calibrated = False
+    
+    # FPS measurement
+    prev_time = time.time()
+    fps = 30.0
 
-    GazeEstimationPipe = GazeEstimation(args.m_ge, args.d, args.cpu_ext)
-    load_time = time.time()
-    GazeEstimationPipe.load_model()
-    load_time_ge = time.time() - load_time
+    log.info("Pipeline modules loaded successfully. Press 'C' to start calibration, 'Q' to quit.")
 
-    log.info('Load time for face detection model: ' + str(load_time_fd))
-    log.info('Load time for landmark detection model: ' + str(load_time_ld))
-    log.info('Load time for head pose estimation model: ' + str(load_time_hpe))
-    log.info('Load time for gaze estimation model: ' + str(load_time_ge))
+    try:
+        for frame in feed.next_batch():
+            if frame is None:
+                log.info("End of input stream reached.")
+                break
 
-    inf_time_fd = inf_time_ld = inf_time_hpe = inf_time_ge = frame_count = 0
-    for frame in feed.next_batch():
-        if frame is None:
-            break
+            # Handle OpenCV keyboard inputs
+            key = cv2.waitKey(1) & 0xFF
+            if key == ord('q'):
+                log.info("Exiting on user request.")
+                break
+            elif key == ord('c'):
+                log.info("Activating Calibration Mode...")
+                calibrator.start()
+                coord_filter.reset()
 
-        if cv2.waitKey(1) & 0xFF == ord('q'): 
-            break
+            # Calculate FPS
+            curr_time = time.time()
+            dt = curr_time - prev_time
+            prev_time = curr_time
+            if dt > 0:
+                fps = 0.9 * fps + 0.1 * (1.0 / dt)
 
-        frame_count += 1
-        inf_time = time.time()
-        fd_img_output, fd_coords = FaceDetectionPipe.predict(frame)
-        inf_time_fd = time.time() - inf_time
+            h, w, _ = frame.shape
+            
+            # Process frame with MediaPipe Face Mesh
+            landmarks = mesh_runner.process(frame)
 
-        if (fd_coords == []):
-            log.info('No face detected')
-        else:
-            inf_time = time.time()
-            eye_l_image, eye_r_image, ld_coords = FacialLandmarksPipe.predict(fd_img_output)
-            inf_time_ld = time.time() - inf_time
+            # Features extracted
+            features = None
+            yaw, pitch, roll = 0.0, 0.0, 0.0
+            rvec, tvec = None, None
 
-            inf_time = time.time()
-            hpe_output = HeadPoseEstimationPipe.predict(fd_img_output)
-            inf_time_hpe = time.time() - inf_time
+            if landmarks:
+                # Estimate Head Pose
+                yaw, pitch, roll, rvec, tvec = head_pose.estimate(landmarks, w, h)
+                
+                # Extract gaze and blink features
+                features = gaze.extract_features(landmarks, yaw, pitch)
 
-            yaw, pitch, roll = hpe_output
-            inf_time = time.time()
-            ge_output = GazeEstimationPipe.predict(eye_l_image, eye_r_image, [yaw, pitch, roll])
-            inf_time_ge = time.time() - inf_time
+            # State Logic: Check Calibration Mode
+            if calibrator.is_active:
+                # If in calibration mode, draw calibration canvas
+                if show_vis:
+                    calib_frame = calibrator.draw_calibration_screen()
+                    cv2.imshow(window_name, calib_frame)
 
-            if frame_count % 5 == 0:
-                pointer = MouseController('medium', 'fast')
-                pointer.move(ge_output[0], ge_output[1])
+                # Capture calibration sample when SPACE is pressed
+                if key == ord(' ') and features is not None:
+                    finished = calibrator.record_point(features['feature_vector'])
+                    if finished:
+                        success = gaze.fit_calibration(calibrator.collected_data)
+                        is_calibrated = success
+                        coord_filter.reset()
+                continue
 
-            fps_fd = 1 / inf_time_fd
-            fps_ld = 1 / inf_time_ld
-            fps_hpe = 1 / inf_time_hpe
-            fps_ge = 1 / inf_time_ge
-        
-            if (args.v):
-                v = Visualizer(frame, fd_img_output, fd_coords, ld_coords, hpe_output)
-                v.visualize()
+            # Live tracking mode
+            if landmarks and features is not None:
+                # Check for blinks to trigger clicks
+                ear_avg = features['ear_avg']
+                
+                if wink_cooldown > 0:
+                    wink_cooldown -= 1
 
-            log.info('Average inference time for face detection model: ' + str(inf_time_fd))
-            log.info('Average inference time for landmark detection model: ' + str(inf_time_ld))
-            log.info('Average inference time for head pose estimation model: ' + str(inf_time_hpe))
-            log.info('Average inference time for gaze estimation model: ' + str(inf_time_ge))
+                # Click logic: dual-eye blink triggers LEFT click
+                if gaze.is_blinking(ear_avg):
+                    blink_frames += 1
+                else:
+                    # If blink duration was between 2 to 12 frames (~100ms - 400ms), trigger click
+                    if 2 <= blink_frames <= 12 and wink_cooldown == 0:
+                        mouse.click('left')
+                        wink_cooldown = 15 # Avoid double triggering
+                    blink_frames = 0
 
-            log.info('FPS for face detection model: ' + str(fps_fd))
-            log.info('FPS for landmark detection model: ' + str(fps_ld))
-            log.info('FPS for head pose estimation model: ' + str(fps_hpe))
-            log.info('FPS for gaze estimation model: ' + str(fps_ge))
+                # Pointer movement mapping
+                if is_calibrated:
+                    raw_x, raw_y = gaze.estimate_screen_coordinates(
+                        features['feature_vector'], screen_w, screen_h
+                    )
+                    # Apply adaptive EMA smoothing to coordinate outputs
+                    smooth_x, smooth_y = coord_filter.filter(raw_x, raw_y)
+                    # Move pointer
+                    mouse.move(smooth_x, smooth_y)
+                else:
+                    # Default mode before calibration: map relative eye movement
+                    raw_x, raw_y = gaze.estimate_screen_coordinates(
+                        features['feature_vector'], screen_w, screen_h
+                    )
+                    smooth_x, smooth_y = coord_filter.filter(raw_x, raw_y)
+                    # Let conptr stay stationary or perform default slow track
+                    # We can move conptr just for default testing feedback
+                    mouse.move(smooth_x, smooth_y)
 
-            log.info ('Frames Count:' + str(frame_count))
+                # Draw standard annotated HUD overlay
+                annotated_frame = visualizer.draw(
+                    frame, landmarks, yaw, pitch, roll, rvec, tvec, 
+                    features, False, "", fps
+                )
+            else:
+                # Fallback display if face is lost
+                annotated_frame = frame.copy()
+                # Blinking warning banner for accessibility fail-safes
+                blink_on = int(time.time() * 2) % 2 == 0
+                banner_color = (0, 0, 255) if blink_on else (0, 0, 120)
+                
+                cv2.rectangle(annotated_frame, (w // 2 - 220, h // 2 - 30), (w // 2 + 220, h // 2 + 30), banner_color, -1)
+                cv2.rectangle(annotated_frame, (w // 2 - 220, h // 2 - 30), (w // 2 + 220, h // 2 + 30), (255, 255, 255), 2)
+                cv2.putText(
+                    annotated_frame, "FACE LOST - SEARCHING...", 
+                    (w // 2 - 180, h // 2 + 8), 
+                    cv2.FONT_HERSHEY_DUPLEX, 0.75, (255, 255, 255), 1, cv2.LINE_AA
+                )
+                
+                # Render HUD panel with default empty fields
+                annotated_frame = visualizer.draw(
+                    annotated_frame, None, 0.0, 0.0, 0.0, None, None, 
+                    None, False, "", fps
+                )
 
-            mm = ModelMetrics()
-            log.info('Writing stats to file...')
-            mm.save_to_file('stats_fd.txt', 'FD/' + model_precision, inf_time_fd, fps_fd, load_time_fd)
-            mm.save_to_file('stats_ld.txt', model_precision, inf_time_ld, fps_ld, load_time_ld)
-            mm.save_to_file('stats_hpe.txt', model_precision, inf_time_hpe, fps_hpe, load_time_hpe)
-            mm.save_to_file('stats_ge.txt', model_precision, inf_time_ge, fps_ge, load_time_ge)
-    feed.close()
+            # Display main HUD
+            if show_vis:
+                cv2.imshow(window_name, annotated_frame)
 
-def main():
-    logging.basicConfig(level = logging.INFO)
-    args = build_argparser().parse_args()
-    pipeline(args)
+    except KeyboardInterrupt:
+        log.info("Interrupted by keyboard.")
+
+    finally:
+        # 3. Clean up resources
+        feed.close()
+        mesh_runner.close()
+        cv2.destroyAllWindows()
+        log.info("Cleaned up all resources. Pipeline stopped.")
 
 if __name__ == '__main__':
     main()
