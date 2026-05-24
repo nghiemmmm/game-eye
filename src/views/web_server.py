@@ -29,7 +29,10 @@ active_game_state = {
     'rehab_profile': 'corner_to_center', # 'corner_to_center', 'rainbow', 'bouncing_ball', 'spiral'
     'rehab_speed': 1.0,
     'rehab_size': 20.0,
-    'rehab_complexity': 'normal'  # 'easy', 'normal', 'hard'
+    'rehab_complexity': 'normal',  # 'easy', 'normal', 'hard'
+    
+    # Blink rhythm configurations
+    'blink_profile': 'single' # 'single', 'double', 'rhythm', 'speed'
 }
 
 @app.route('/')
@@ -103,6 +106,13 @@ def control():
             'speed': active_game_state['rehab_speed'],
             'size': active_game_state['rehab_size'],
             'complexity': active_game_state['rehab_complexity']
+        })
+
+    elif action == 'blink_config':
+        active_game_state['blink_profile'] = data.get('profile', 'single')
+        return jsonify({
+            'status': 'ok',
+            'profile': active_game_state['blink_profile']
         })
 
     return jsonify({'status': 'error', 'message': 'Invalid action'})

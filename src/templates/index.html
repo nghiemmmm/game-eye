@@ -752,17 +752,47 @@
                 <div id="fatigue-banner" class="fatigue-banner">FATIGUE WARNING: RESPONSE TIME DECREASING</div>
                 <div class="game-hud">
                     <div class="hud-item"><span class="hud-lbl">Score</span><span id="blink-score" class="hud-val">0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Combo</span><span id="blink-combo" class="hud-val combo">0</span></div>
                     <div class="hud-item"><span class="hud-lbl">Max Combo</span><span id="blink-max-combo" class="hud-val">0</span></div>
-                    <div class="hud-item"><span class="hud-lbl">Response Delay</span><span id="blink-latency" class="hud-val rehab-metric">0ms</span></div>
-                    <div class="hud-item"><span class="hud-lbl">Fatigue Indicator</span><span id="blink-fatigue" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Avg Latency</span><span id="blink-latency" class="hud-val rehab-metric">0ms</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Fatigue</span><span id="blink-fatigue" class="hud-val rehab-metric">0%</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Perfect/Great/Good</span><span id="blink-ratings-ratio" class="hud-val rehab-metric" style="color: var(--accent-yellow); font-size: 1.0rem; margin-top: 4px;">0 / 0 / 0</span></div>
+                    <div class="hud-item"><span class="hud-lbl">Misses</span><span id="blink-misses" class="hud-val" style="color: var(--accent-pink);">0</span></div>
                 </div>
                 <div>
-                    <h2 class="tab-title">Blink Rhythm Challenge</h2>
-                    <p class="tab-desc">Clear falling target bubbles by blinking (or winking left/right) at the exact moment they cross the glowing horizon.</p>
+                    <h2 class="tab-title">Blink Eyes Challenge: Arcade Reflexes</h2>
+                    <p class="tab-desc">Clear falling neon target eyes by blinking or winking (left/right) at the exact moment they align with the glowing circular horizon receptors.</p>
                 </div>
-                <div class="controls-row">
-                    <button class="btn btn-outline" onclick="resetBlinkChallenge()">Restart Game</button>
+
+                <!-- Arcade sub-mode selection grid -->
+                <div class="template-grid" style="margin-bottom: 8px;">
+                    <div class="template-card active" id="blink-card-single" onclick="selectBlinkProfile('single')">
+                        <h4>Single Blink</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">One falling target at a time to train basic timing</p>
+                    </div>
+                    <div class="template-card" id="blink-card-double" onclick="selectBlinkProfile('double')">
+                        <h4>Double Drop</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Two targets drop at once in different lanes</p>
+                    </div>
+                    <div class="template-card" id="blink-card-rhythm" onclick="selectBlinkProfile('rhythm')">
+                        <h4>Rhythm BPM</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Dynamic musical tempo synchronized drops</p>
+                    </div>
+                    <div class="template-card" id="blink-card-speed" onclick="selectBlinkProfile('speed')">
+                        <h4>Speed Challenge</h4>
+                        <p style="font-size: 0.7rem; color: #8c7fbc; margin-top: 4px;">Spawning speed scales down as you maintain hits</p>
+                    </div>
                 </div>
+
+                <div class="controls-row" style="background: rgba(255,255,255,0.02); padding: 12px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03); align-items: center; justify-content: space-between;">
+                    <div style="font-size: 0.9rem; color: #8c7fbc; font-weight: 600;">
+                        Focus Session Duration: <span id="blink-focus-dur" style="color: var(--accent-cyan);">0.0s</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline" onclick="resetBlinkChallenge()">Restart Session</button>
+                    </div>
+                </div>
+
                 <div class="game-canvas-wrap">
                     <canvas id="canvas-challenge" class="game-surface"></canvas>
                 </div>
@@ -1381,16 +1411,87 @@
         const canvasBlink = document.getElementById('canvas-challenge');
         const ctxBlink = canvasBlink.getContext('2d');
 
+        let activeBlinkProfile = 'single';
+        const blinkArcadeEffects = [];
+
+        async function selectBlinkProfile(profile) {
+            activeBlinkProfile = profile;
+            
+            // Remove active class from all template cards in blink challenge
+            document.querySelectorAll('#tab-challenge .template-card').forEach(c => c.classList.remove('active'));
+            
+            // Add active class to selected template card
+            let cardId = 'blink-card-single';
+            if (profile === 'double') cardId = 'blink-card-double';
+            else if (profile === 'rhythm') cardId = 'blink-card-rhythm';
+            else if (profile === 'speed') cardId = 'blink-card-speed';
+            
+            const activeCard = document.getElementById(cardId);
+            if (activeCard) activeCard.classList.add('active');
+            
+            await postControl('blink_config', { profile: profile });
+        }
+
         function updateBlinkHUD(metrics) {
             document.getElementById('blink-score').textContent = metrics.score;
+            document.getElementById('blink-combo').textContent = metrics.combo;
             document.getElementById('blink-max-combo').textContent = metrics.max_combo;
             document.getElementById('blink-latency').textContent = `${metrics.latency_ms}ms`;
             
             const fatigue = metrics.fatigue_index;
             document.getElementById('blink-fatigue').textContent = `${fatigue.toFixed(0)}%`;
             
+            document.getElementById('blink-ratings-ratio').textContent = `${metrics.perfect_count} / ${metrics.great_count} / ${metrics.good_count}`;
+            document.getElementById('blink-misses').textContent = metrics.missed_timing_count || metrics.miss_count;
+            document.getElementById('blink-focus-dur').textContent = `${metrics.focus_duration.toFixed(1)}s`;
+
             const banner = document.getElementById('fatigue-banner');
             banner.style.display = fatigue > 40.0 ? 'block' : 'none';
+
+            // Trigger floating arcade popups on new hits
+            if (metrics.rating && metrics.rating !== 'miss') {
+                let px = canvasBlink.width / 2;
+                let py = canvasBlink.height * 0.80; // hit horizon
+                
+                if (metrics.event_type === 'wink_left') px = canvasBlink.width * 0.25;
+                else if (metrics.event_type === 'wink_right') px = canvasBlink.width * 0.75;
+                
+                spawnArcadePopup(metrics.rating.toUpperCase() + "!", px, py);
+            }
+        }
+
+        function spawnArcadePopup(text, x, y) {
+            let color = 'var(--accent-yellow)';
+            if (text.includes('PERFECT')) color = 'var(--accent-yellow)';
+            else if (text.includes('GREAT')) color = 'var(--accent-cyan)';
+            else if (text.includes('GOOD')) color = 'var(--accent-green)';
+            else if (text.includes('MISS')) color = 'var(--accent-pink)';
+
+            // Floating Text
+            blinkArcadeEffects.push({
+                type: 'text',
+                text: text,
+                x: x,
+                y: y - 20,
+                vy: -1.5,
+                life: 1.0,
+                color: color
+            });
+
+            // Sparkling Sparkburst
+            if (!text.includes('MISS')) {
+                for (let i = 0; i < 8; i++) {
+                    blinkArcadeEffects.push({
+                        type: 'spark',
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: (Math.random() - 0.5) * 6 - 2,
+                        life: 1.0,
+                        color: color
+                    });
+                }
+            }
         }
 
         async function resetBlinkChallenge() {
@@ -1402,8 +1503,45 @@
                 ctxBlink.clearRect(0, 0, canvasBlink.width, canvasBlink.height);
                 const metrics = latestGazePacket.game_metrics;
 
-                // 1. Draw glowing Target Horizon bar
+                // 1. Draw three vertical retro arcade lanes
+                ctxBlink.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+                ctxBlink.lineWidth = 2;
+                const lanes = [0.25, 0.50, 0.75];
+                lanes.forEach(lx => {
+                    ctxBlink.beginPath();
+                    ctxBlink.moveTo(canvasBlink.width * lx, 0);
+                    ctxBlink.lineTo(canvasBlink.width * lx, canvasBlink.height);
+                    ctxBlink.stroke();
+                });
+
+                // 2. Draw glowing circular horizon receptors at each track intersection
                 const horizonY = canvasBlink.height * 0.80;
+                lanes.forEach(laneX => {
+                    const lx = canvasBlink.width * laneX;
+                    
+                    // Outer pulse
+                    ctxBlink.save();
+                    ctxBlink.strokeStyle = 'rgba(0, 229, 255, 0.08)';
+                    ctxBlink.lineWidth = 1.5;
+                    ctxBlink.beginPath();
+                    ctxBlink.arc(lx, horizonY, 26, 0, 2 * Math.PI);
+                    ctxBlink.stroke();
+                    ctxBlink.restore();
+                    
+                    // Inner glowing core receptor
+                    ctxBlink.save();
+                    ctxBlink.shadowBlur = 10;
+                    ctxBlink.shadowColor = 'var(--accent-cyan)';
+                    ctxBlink.strokeStyle = 'rgba(0, 229, 255, 0.3)';
+                    ctxBlink.lineWidth = 3;
+                    ctxBlink.beginPath();
+                    ctxBlink.arc(lx, horizonY, 20, 0, 2 * Math.PI);
+                    ctxBlink.stroke();
+                    ctxBlink.restore();
+                });
+
+                // 3. Draw glowing laser Horizon bar
+                ctxBlink.save();
                 ctxBlink.shadowBlur = 15;
                 ctxBlink.shadowColor = 'var(--accent-cyan)';
                 ctxBlink.strokeStyle = 'var(--accent-cyan)';
@@ -1412,49 +1550,101 @@
                 ctxBlink.moveTo(20, horizonY);
                 ctxBlink.lineTo(canvasBlink.width - 20, horizonY);
                 ctxBlink.stroke();
-                ctxBlink.shadowBlur = 0; // reset
+                ctxBlink.restore();
 
-                // 2. Draw Falling rhythm bubbles
+                // 4. Draw Falling retro vector neon eye targets
                 if (metrics && metrics.targets) {
                     metrics.targets.forEach(t => {
                         if (t.cleared) return;
 
-                        // Calculate Y coordinate based on time progress
                         const now = Date.now() / 1000;
-                        const duration = 3.0; // matches Python spawn delay
+                        const duration = 3.0; // 3.0s spawn glide
                         const progress = (now - t.spawn_time) / duration;
                         const ty = progress * horizonY;
                         
-                        // Assign tracks based on target types
                         let tx = canvasBlink.width / 2;
-                        let bubbleColor = '#fff';
+                        let bubbleColor = 'var(--accent-yellow)';
                         let label = 'BLINK';
 
                         if (t.type === 'wink_left') {
                             tx = canvasBlink.width * 0.25;
-                            bubbleColor = varColor('--accent-cyan');
+                            bubbleColor = 'var(--accent-cyan)';
                             label = 'WINK L';
                         } else if (t.type === 'wink_right') {
                             tx = canvasBlink.width * 0.75;
-                            bubbleColor = varColor('--accent-pink');
+                            bubbleColor = 'var(--accent-pink)';
                             label = 'WINK R';
                         } else {
                             tx = canvasBlink.width * 0.50;
-                            bubbleColor = varColor('--accent-yellow');
+                            bubbleColor = 'var(--accent-yellow)';
                             label = 'BLINK';
                         }
 
-                        // Draw active falling circle
+                        // Drawing glowing vector neon eye icon!
+                        ctxBlink.save();
+                        ctxBlink.strokeStyle = bubbleColor;
+                        ctxBlink.lineWidth = 3;
+                        ctxBlink.shadowBlur = 12;
+                        ctxBlink.shadowColor = bubbleColor;
+                        
+                        // Outer eyelids
+                        ctxBlink.beginPath();
+                        ctxBlink.moveTo(tx - 18, ty);
+                        ctxBlink.quadraticCurveTo(tx, ty - 12, tx + 18, ty);
+                        ctxBlink.quadraticCurveTo(tx, ty + 12, tx - 18, ty);
+                        ctxBlink.stroke();
+
+                        // Inner pupil
                         ctxBlink.fillStyle = bubbleColor;
                         ctxBlink.beginPath();
-                        ctxBlink.arc(tx, ty, 20, 0, 2 * Math.PI);
+                        ctxBlink.arc(tx, ty, 6, 0, 2 * Math.PI);
                         ctxBlink.fill();
+                        ctxBlink.restore();
 
-                        ctxBlink.fillStyle = '#0b0813';
-                        ctxBlink.font = 'bold 9px sans-serif';
+                        // Laser text label below the eye
+                        ctxBlink.save();
+                        ctxBlink.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                        ctxBlink.font = 'Outfit bold 9px sans-serif';
                         ctxBlink.textAlign = 'center';
-                        ctxBlink.fillText(label, tx, ty + 3);
+                        ctxBlink.fillText(label, tx, ty + 24);
+                        ctxBlink.restore();
                     });
+                }
+
+                // 5. Update and render arcade popup effects (sparkles & floating text)
+                for (let i = blinkArcadeEffects.length - 1; i >= 0; i--) {
+                    const p = blinkArcadeEffects[i];
+                    p.life -= 0.035; // decay rate
+                    
+                    if (p.life <= 0) {
+                        blinkArcadeEffects.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.type === 'text') {
+                        p.y += p.vy; // float upwards
+                        ctxBlink.save();
+                        ctxBlink.globalAlpha = p.life;
+                        ctxBlink.shadowBlur = 8;
+                        ctxBlink.shadowColor = p.color;
+                        ctxBlink.fillStyle = p.color;
+                        ctxBlink.font = 'Outfit bold 16px sans-serif';
+                        ctxBlink.textAlign = 'center';
+                        ctxBlink.fillText(p.text, p.x, p.y);
+                        ctxBlink.restore();
+                    } else if (p.type === 'spark') {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        ctxBlink.save();
+                        ctxBlink.globalAlpha = p.life;
+                        ctxBlink.shadowBlur = 6;
+                        ctxBlink.shadowColor = p.color;
+                        ctxBlink.fillStyle = p.color;
+                        ctxBlink.beginPath();
+                        ctxBlink.arc(p.x, p.y, p.life * 4.5, 0, 2 * Math.PI);
+                        ctxBlink.fill();
+                        ctxBlink.restore();
+                    }
                 }
                 
                 drawVirtualCursor(ctxBlink, canvasBlink, latestGazePacket);

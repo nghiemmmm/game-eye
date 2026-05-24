@@ -311,24 +311,35 @@ def main():
                 }
                 
             elif active_game == 'blink':
+                # Sync active configuration from frontend
+                blink_challenge.select_mode(active_game_state['blink_profile'])
+                
+                # Update positions
                 targets = blink_challenge.update_targets()
-                res = {
-                    'score': blink_challenge.score,
-                    'combo': blink_challenge.combo,
-                    'max_combo': blink_challenge.max_combo,
-                    'latency_ms': 0,
-                    'fatigue_index': blink_challenge.fatigue_index
-                }
+                
+                # If there's a blink event, register it
+                res = None
                 if blink_event:
                     res = blink_challenge.register_blink_event(blink_event)
-                    
+                
+                # Retrieve current session metrics
+                focus_dur = time.time() - blink_challenge.focus_start_time
                 game_metrics = {
                     'targets': targets,
-                    'score': res['score'],
-                    'combo': res['combo'],
-                    'max_combo': res['max_combo'],
-                    'latency_ms': res['latency_ms'],
-                    'fatigue_index': res['fatigue_index']
+                    'score': res['score'] if res else blink_challenge.score,
+                    'score_added': res['score_added'] if res else 0,
+                    'combo': res['combo'] if res else blink_challenge.combo,
+                    'max_combo': res['max_combo'] if res else blink_challenge.max_combo,
+                    'latency_ms': res['latency_ms'] if res else 0,
+                    'rating': res['rating'] if res else '',
+                    'fatigue_index': res['fatigue_index'] if res else float(round(blink_challenge.fatigue_index, 1)),
+                    'perfect_count': res['perfect_count'] if res else blink_challenge.perfect_count,
+                    'great_count': res['great_count'] if res else blink_challenge.great_count,
+                    'good_count': res['good_count'] if res else blink_challenge.good_count,
+                    'miss_count': res['miss_count'] if res else blink_challenge.miss_count,
+                    'missed_timing_count': res['missed_timing_count'] if res else blink_challenge.missed_timing_count,
+                    'focus_duration': res['focus_duration'] if res else float(round(focus_dur, 1)),
+                    'active_mode': blink_challenge.active_mode
                 }
                 
             elif active_game == 'clinical_rehab':
